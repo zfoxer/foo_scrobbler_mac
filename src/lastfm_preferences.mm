@@ -592,6 +592,8 @@ static bool authFlowAwaitsCompletion(Authenticator::FlowStatus status)
         state.isAuthenticated
             ? [NSString stringWithFormat:@"Authenticated as %@.", nsString(state.username)]
             : authFlowStatusText(flow);
+    if (state.isAuthenticated && lastfmApiKeyRejected())
+        self.authStatusLabel.stringValue = @"Last.fm rejected the API key. Pending scrobbles are kept.";
 
     if (state.isAuthenticated)
         self.authButton.title = @"Clear Authentication";
