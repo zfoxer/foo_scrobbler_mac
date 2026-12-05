@@ -8,6 +8,7 @@
 #include "lastfm_menu.h"
 #include "lastfm_state.h"
 #include "lastfm_settings.h"
+#include "lastfm_stats.h"
 
 #include <foobar2000/SDK/foobar2000.h>
 
@@ -15,6 +16,7 @@ static const GUID GUID_LASTFM_MENU_GROUP = {
     0x7f4f3aa1, 0x1b7c, 0x4b6e, {0x9a, 0x23, 0x4e, 0x8d, 0x17, 0x39, 0x52, 0x11}};
 
 static const GUID GUID_LASTFM_SUSPEND = {0x3b5aca2b, 0x731e, 0x4ac4, {0xa3, 0xc5, 0x59, 0x4f, 0xcd, 0x27, 0xea, 0x49}};
+static const GUID GUID_LASTFM_STATS = {0xf101380d, 0xca3d, 0x464e, {0xbb, 0x1b, 0x3d, 0xbd, 0x0a, 0x04, 0x2b, 0xa3}};
 
 namespace
 {
@@ -63,6 +65,8 @@ GUID LastfmMenu::get_command(t_uint32 index)
     {
     case CMD_SUSPEND:
         return GUID_LASTFM_SUSPEND;
+    case CMD_STATS:
+        return GUID_LASTFM_STATS;
     default:
         uBugCheck();
     }
@@ -75,6 +79,9 @@ void LastfmMenu::get_name(t_uint32 index, pfc::string_base& out)
     case CMD_SUSPEND:
         out = lastfmIsSuspended() ? "Resume scrobbling" : "Pause scrobbling";
         break;
+    case CMD_STATS:
+        out = "Statistics";
+        break;
     default:
         uBugCheck();
     }
@@ -86,6 +93,9 @@ bool LastfmMenu::get_description(t_uint32 index, pfc::string_base& out)
     {
     case CMD_SUSPEND:
         out = "Suspend user from scrobbling.";
+        return true;
+    case CMD_STATS:
+        out = "Show Last.fm statistics.";
         return true;
     default:
         return false;
@@ -105,7 +115,7 @@ t_uint32 LastfmMenu::get_sort_priority()
 bool LastfmMenu::get_display(t_uint32 index, pfc::string_base& text, uint32_t& flags)
 {
     flags = 0;
-    if (index != CMD_SUSPEND || !playbackMenuVisible())
+    if (!playbackMenuVisible())
         return false;
 
     get_name(index, text);
@@ -134,6 +144,9 @@ void LastfmMenu::execute(t_uint32 index, ctx_t)
         }
         break;
     }
+    case CMD_STATS:
+        lastfmShowStatsWindow();
+        break;
 
     default:
         uBugCheck();

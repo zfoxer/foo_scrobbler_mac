@@ -42,6 +42,11 @@ LastfmScrobbleResult LastfmClient::scrobbleBatch(const std::vector<LastfmScrobbl
     return api.scrobbleBatch(requests, abort, outPerTrack);
 }
 
+bool LastfmClient::get(const std::string& query, pfc::string8& outBody, abort_callback& abort)
+{
+    return api.get(query, outBody, abort);
+}
+
 bool LastfmClient::startAuth(std::string& outUrl)
 {
     return beginAuth(outUrl);

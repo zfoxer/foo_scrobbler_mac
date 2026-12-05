@@ -29,7 +29,7 @@ void lastfmSyncLogLevelFromPrefs();
         if (lfmLogLevel.load(std::memory_order_relaxed) >= static_cast<int>(LfmLogLevel::INFO))                        \
         {                                                                                                              \
             console::formatter lfm_f;                                                                                  \
-            lfm_f << "foo_scrobbler_mac: " << expr;                                                                    \
+            lfm_f << "foo_scrobbler: " << expr;                                                                        \
         }                                                                                                              \
     } while (0)
 
@@ -39,6 +39,6 @@ void lastfmSyncLogLevelFromPrefs();
         if (lfmLogLevel.load(std::memory_order_relaxed) >= static_cast<int>(LfmLogLevel::DEBUG_LOG))                   \
         {                                                                                                              \
             console::formatter f;                                                                                      \
-            f << "foo_scrobbler_mac: " << expr;                                                                        \
+            f << "foo_scrobbler: " << expr;                                                                            \
         }                                                                                                              \
     } while (0)

@@ -26,6 +26,8 @@
 		0A8C0F032F4B3D7E00A1B2C3 /* lastfm_exclusion_filters.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0A8C0F022F4B3D7E00A1B2C3 /* lastfm_exclusion_filters.cpp */; };
 		0B5110042FC49E3A00A10001 /* lastfm_settings.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0B5110022FC49E3A00A10001 /* lastfm_settings.cpp */; };
 		0B5110052FC49E3A00A10001 /* lastfm_preferences.mm in Sources */ = {isa = PBXBuildFile; fileRef = 0B5110032FC49E3A00A10001 /* lastfm_preferences.mm */; };
+		0C51A0042FD3C00000A10001 /* lastfm_stats.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0C51A0022FD3C00000A10001 /* lastfm_stats.cpp */; };
+		0C51A0052FD3C00000A10001 /* lastfm_stats_window.mm in Sources */ = {isa = PBXBuildFile; fileRef = 0C51A0032FD3C00000A10001 /* lastfm_stats_window.mm */; };
 		0F1FDDC02AA0AE1E00DE8967 /* libfoobar2000_SDK.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 0F1FDDBD2AA0AE1E00DE8967 /* libfoobar2000_SDK.a */; };
 		0F1FDDC12AA0AE1E00DE8967 /* libfoobar2000_SDK_helpers.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 0F1FDDBE2AA0AE1E00DE8967 /* libfoobar2000_SDK_helpers.a */; };
 		0F1FDDC22AA0AE1E00DE8967 /* libpfc.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 0F1FDDBF2AA0AE1E00DE8967 /* libpfc.a */; };
@@ -74,6 +76,9 @@
 		0B5110012FC49E3A00A10001 /* lastfm_settings.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = lastfm_settings.h; sourceTree = "<group>"; };
 		0B5110022FC49E3A00A10001 /* lastfm_settings.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = lastfm_settings.cpp; sourceTree = "<group>"; };
 		0B5110032FC49E3A00A10001 /* lastfm_preferences.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = lastfm_preferences.mm; sourceTree = "<group>"; };
+		0C51A0012FD3C00000A10001 /* lastfm_stats.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = lastfm_stats.h; sourceTree = "<group>"; };
+		0C51A0022FD3C00000A10001 /* lastfm_stats.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = lastfm_stats.cpp; sourceTree = "<group>"; };
+		0C51A0032FD3C00000A10001 /* lastfm_stats_window.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = lastfm_stats_window.mm; sourceTree = "<group>"; };
 		0F1FDDAD2AA0AD9B00DE8967 /* foo_scrobbler_mac.component */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = foo_scrobbler_mac.component; sourceTree = BUILT_PRODUCTS_DIR; };
 		0F1FDDBD2AA0AE1E00DE8967 /* libfoobar2000_SDK.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; path = libfoobar2000_SDK.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		0F1FDDBE2AA0AE1E00DE8967 /* libfoobar2000_SDK_helpers.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; path = libfoobar2000_SDK_helpers.a; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -137,6 +142,9 @@
 				0B5110022FC49E3A00A10001 /* lastfm_settings.cpp */,
 				0A3330362EEF87C800DD5496 /* lastfm_state.h */,
 				0A3330372EEF880F00DD5496 /* lastfm_state.cpp */,
+				0C51A0012FD3C00000A10001 /* lastfm_stats.h */,
+				0C51A0022FD3C00000A10001 /* lastfm_stats.cpp */,
+				0C51A0032FD3C00000A10001 /* lastfm_stats_window.mm */,
 				0A01602E2EEC3C2100368C27 /* lastfm_track_info.h */,
 				0A25B5D32EDA08E7000144A2 /* lastfm_tracker.h */,
 				0A633B152ED744C0001B8318 /* lastfm_tracker.cpp */,
@@ -290,6 +298,8 @@
 				0A3330382EEF881000DD5496 /* lastfm_state.cpp in Sources */,
 				0A01602D2EEC3ACE00368C27 /* lastfm_client.cpp in Sources */,
 				0A3330352EEF7BBA00DD5496 /* lastfm_core.cpp in Sources */,
+				0C51A0042FD3C00000A10001 /* lastfm_stats.cpp in Sources */,
+				0C51A0052FD3C00000A10001 /* lastfm_stats_window.mm in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

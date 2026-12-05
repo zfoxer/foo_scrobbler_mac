@@ -40,6 +40,10 @@ class LastfmScrobbler
     void resetInvalidSessionHandling();
     void onAuthenticationRecovered();
     void onAuthenticated(const LastfmAuthState& state);
+    std::size_t pendingCount() const
+    {
+        return queue.getPendingScrobbleCount();
+    }
 
   private:
     void handleInvalidSessionOnce();

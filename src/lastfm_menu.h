@@ -15,6 +15,7 @@ class LastfmMenu : public mainmenu_commands
     enum
     {
         CMD_SUSPEND = 0,
+        CMD_STATS,
         CMD_COUNT
     };
 

@@ -107,6 +107,7 @@ static ApiOutcome classifyResponse(bool httpOk, const std::string& httpError, co
         case 8:
         case 11:
         case 16:
+        case 33:
             out.result = LastfmScrobbleResult::TEMPORARY_ERROR;
             break;
         case 29:
@@ -596,4 +597,11 @@ LastfmScrobbleResult LastfmWebApi::scrobbleBatch(const std::vector<LastfmScrobbl
                  << " apiMessage=" << (outcome.apiMessage.empty() ? "<none>" : outcome.apiMessage.c_str()));
 
     return outcome.result;
+}
+
+bool LastfmWebApi::get(const std::string& query, pfc::string8& outBody, abort_callback& abort)
+{
+    const std::string url = "https://ws.audioscrobbler.com/2.0/?format=json&api_key=" + __key() + query;
+    std::string httpError;
+    return lastfm::util::httpGetToString(url.c_str(), outBody, httpError, abort);
 }

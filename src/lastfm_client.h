@@ -32,6 +32,7 @@ class LastfmClient final : public ILastfmAuthApi
                                   abort_callback& abort, LastfmTrackOutcome* outOutcome = nullptr);
     LastfmScrobbleResult scrobbleBatch(const std::vector<LastfmScrobbleRequest>& requests, abort_callback& abort,
                                        std::vector<LastfmTrackOutcome>* outPerTrack = nullptr);
+    bool get(const std::string& query, pfc::string8& outBody, abort_callback& abort);
 
     // ILastfmAuthApi
     bool startAuth(std::string& outUrl) override;
