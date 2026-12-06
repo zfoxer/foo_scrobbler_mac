@@ -42,13 +42,15 @@ bool extractStreamArtistTitle(const file_info& info, std::string& outArtist, std
 std::string urlEncode(const std::string& value);
 
 bool httpRequestToString(const char* method, const char* url, pfc::string8& outBody, std::string& outError,
-                         abort_callback& abort = fb2k::noAbort);
+                         abort_callback& abort = fb2k::noAbort, const std::vector<std::string>& headers = {});
 bool httpGetToString(const char* url, pfc::string8& outBody, std::string& outError,
                      abort_callback& abort = fb2k::noAbort);
 bool httpPostToString(const char* url, pfc::string8& outBody, std::string& outError,
                       abort_callback& abort = fb2k::noAbort);
 bool httpPostFormToString(const char* url, const std::string& formBody, pfc::string8& outBody, std::string& outError,
-                          abort_callback& abort = fb2k::noAbort);
+                          abort_callback& abort = fb2k::noAbort,
+                          const char* contentType = "application/x-www-form-urlencoded",
+                          const std::vector<std::string>& headers = {});
 
 // Small strict JSON parser for Last.fm responses: full grammar, no array indexing.
 namespace json

@@ -20,7 +20,7 @@
 #include <shellapi.h>
 #endif
 
-static void openBrowserUrl(const std::string& url)
+void openBrowserUrl(const std::string& url)
 {
 #if defined(__APPLE__)
     if (url.find('"') != std::string::npos)
@@ -70,7 +70,7 @@ void Authenticator::authenticateAsync()
 
     if (busy.exchange(true))
     {
-        LFM_DEBUG("Authentication request already in progress.");
+        LFM_DEBUG("Last.fm authentication request already in progress.");
         return;
     }
 

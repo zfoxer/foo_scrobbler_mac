@@ -9,6 +9,7 @@
 #include "lastfm_state.h"
 #include "lastfm_settings.h"
 #include "lastfm_stats.h"
+#include "scrobbling.h"
 
 #include <foobar2000/SDK/foobar2000.h>
 
@@ -23,7 +24,7 @@ namespace
 
 static bool playbackMenuVisible()
 {
-    return lastfm::settings::showPlaybackMenu() && lastfmIsAuthenticated();
+    return lastfm::settings::showPlaybackMenu() && scrobblingAnyAuthenticated();
 }
 
 class LastfmMenuGroup : public mainmenu_group_popup_v2
@@ -43,7 +44,7 @@ class LastfmMenuGroup : public mainmenu_group_popup_v2
     }
     void get_display_string(pfc::string_base& out) override
     {
-        out = "Last.fm";
+        out = "Scrobbling";
     }
     bool popup_condition() override
     {
@@ -80,7 +81,7 @@ void LastfmMenu::get_name(t_uint32 index, pfc::string_base& out)
         out = lastfmIsSuspended() ? "Resume scrobbling" : "Pause scrobbling";
         break;
     case CMD_STATS:
-        out = "Statistics";
+        out = "Last.fm Statistics";
         break;
     default:
         uBugCheck();
@@ -92,7 +93,7 @@ bool LastfmMenu::get_description(t_uint32 index, pfc::string_base& out)
     switch (index)
     {
     case CMD_SUSPEND:
-        out = "Suspend user from scrobbling.";
+        out = "Pause scrobbling to all services.";
         return true;
     case CMD_STATS:
         out = "Show Last.fm statistics.";
@@ -119,6 +120,8 @@ bool LastfmMenu::get_display(t_uint32 index, pfc::string_base& text, uint32_t& f
         return false;
 
     get_name(index, text);
+    if (index == CMD_STATS && !lastfmIsAuthenticated())
+        flags = flag_disabled;
     return true;
 }
 

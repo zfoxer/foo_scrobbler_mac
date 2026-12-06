@@ -13,7 +13,7 @@
 
 // Component version info
 DECLARE_COMPONENT_VERSION("Foo Scrobbler", FOOSCROBBLER_VERSION,
-                          "A Last.fm scrobbler for foobar2000 (macOS).\n"
+                          "A Last.fm and ListenBrainz scrobbler for foobar2000 (macOS).\n"
                           "(c) 2025-2026 Konstantinos Kyriakopoulos.\n"
                           "MIT-licensed source.");
 

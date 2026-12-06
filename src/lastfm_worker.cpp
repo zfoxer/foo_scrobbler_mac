@@ -14,7 +14,7 @@
 
 using namespace std::chrono;
 
-LastfmWorker::LastfmWorker(LastfmClient& client, LastfmQueue& queue, Config cfg, std::function<void()> onInvalidSession)
+LastfmWorker::LastfmWorker(IScrobbleApi& client, LastfmQueue& queue, Config cfg, std::function<void()> onInvalidSession)
     : client_(client), queue_(queue), cfg_(cfg), onInvalidSession_(std::move(onInvalidSession))
 {
 }
@@ -24,14 +24,15 @@ LastfmWorker::~LastfmWorker()
     stop();
 }
 
-void LastfmWorker::start()
+bool LastfmWorker::start()
 {
     bool expected = false;
     if (!running_.compare_exchange_strong(expected, true))
-        return;
+        return false;
 
     stopRequested_.store(false);
     worker_ = std::thread([this]() { threadMain(); });
+    return true;
 }
 
 void LastfmWorker::stop()
@@ -140,7 +141,7 @@ void LastfmWorker::postInvalidSession()
 
 void LastfmWorker::threadMain()
 {
-    LFM_DEBUG("LastfmWorker: started.");
+    LFM_DEBUG(client_.name() << " worker: started.");
 
     for (;;)
     {
@@ -215,7 +216,7 @@ void LastfmWorker::threadMain()
             break;
     }
 
-    LFM_DEBUG("LastfmWorker: stopped.");
+    LFM_DEBUG(client_.name() << " worker: stopped.");
 }
 
 void LastfmWorker::handle(const Command& cmd)

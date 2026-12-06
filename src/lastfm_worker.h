@@ -20,7 +20,7 @@
 
 #include <foobar2000/SDK/foobar2000.h>
 
-#include "lastfm_client.h"
+#include "lastfm_scrobble_api.h"
 #include "lastfm_queue.h"
 #include "lastfm_track_info.h"
 
@@ -53,7 +53,7 @@ class LastfmWorker
         }
     };
 
-    explicit LastfmWorker(LastfmClient& client, LastfmQueue& queue, Config cfg = Config(),
+    explicit LastfmWorker(IScrobbleApi& client, LastfmQueue& queue, Config cfg = Config(),
                           std::function<void()> onInvalidSession = {});
     ~LastfmWorker();
 
@@ -61,7 +61,7 @@ class LastfmWorker
     LastfmWorker& operator=(const LastfmWorker&) = delete;
 
     // Lifecycle
-    void start();
+    bool start();
     void stop(); // idempotent, joins worker thread
 
     // Thread-safe entry points
@@ -97,7 +97,7 @@ class LastfmWorker
     void handleDrain();
 
     std::atomic<bool> shuttingDown_{false};
-    LastfmClient& client_;
+    IScrobbleApi& client_;
     LastfmQueue& queue_;
     Config cfg_;
     std::function<void()> onInvalidSession_;

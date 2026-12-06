@@ -16,13 +16,23 @@
 #include <string>
 #include <vector>
 
-#include "lastfm_client.h"
+#include "lastfm_scrobble_api.h"
 
 class LastfmQueue
 {
   public:
     static constexpr const char* QUEUE_VERSION = "#FSQ2";
-    LastfmQueue(LastfmClient& client, std::function<void()> onInvalidSession);
+
+    struct Store
+    {
+        cfg_string& pending;
+        cfg_int& dailyBudget;
+        cfg_int& scrobblesToday;
+        cfg_int& dayStamp;
+    };
+
+    LastfmQueue(IScrobbleApi& client, Store store, std::function<void()> onInvalidSession);
+    static Store defaultStore();
 
     void setShuttingDownFlag(std::atomic<bool>* flag)
     {
@@ -34,7 +44,7 @@ class LastfmQueue
 
     // Queue a scrobble for retry
     std::uint64_t queueScrobbleForRetry(const LastfmTrackInfo& track, double playbackSeconds, bool refreshOnSubmit,
-                                        std::time_t startTimestamp);
+                                        std::time_t startTimestamp, std::uint64_t id = 0);
 
     // Retry logic
     void retryQueuedScrobbles(abort_callback& abort);
@@ -90,27 +100,26 @@ class LastfmQueue
     static std::string unescapeField(const std::string& in);
     static std::string serializeScrobble(const QueuedScrobble& q);
     static RetryUpdate makeFailureRetryUpdate(const QueuedScrobble& q, LastfmScrobbleResult result,
-                                              std::time_t nowSchedule);
+                                              std::time_t nowSchedule, const IScrobbleApi& client);
 
-    static DispatchOutcome dispatchAndBuildRetryUpdates(const std::vector<QueuedScrobble>& snapshot,
-                                                        unsigned maxToAttempt,
-                                                        const std::function<bool()>& isShuttingDown,
-                                                        LastfmClient& client,
-                                                        const std::function<void()>& onInvalidSession,
-                                                        int64_t dailyBudget, abort_callback& abort);
-    static DispatchOutcome dispatchSinglesAndBuildRetryUpdates(const std::vector<QueuedScrobble>& snapshot,
-                                                               unsigned maxToAttempt,
-                                                               const std::function<bool()>& isShuttingDown,
-                                                               LastfmClient& client,
-                                                               const std::function<void()>& onInvalidSession,
-                                                               int64_t dailyBudget, abort_callback& abort);
+    static DispatchOutcome
+    dispatchAndBuildRetryUpdates(const std::vector<QueuedScrobble>& snapshot, unsigned maxToAttempt,
+                                 const std::function<bool()>& isShuttingDown, IScrobbleApi& client,
+                                 const std::function<void()>& onInvalidSession, cfg_int& scrobblesToday,
+                                 int64_t dailyBudget, abort_callback& abort);
+    static DispatchOutcome
+    dispatchSinglesAndBuildRetryUpdates(const std::vector<QueuedScrobble>& snapshot, unsigned maxToAttempt,
+                                        const std::function<bool()>& isShuttingDown, IScrobbleApi& client,
+                                        const std::function<void()>& onInvalidSession, cfg_int& scrobblesToday,
+                                        int64_t dailyBudget, abort_callback& abort);
     static void mergeRetryUpdates(std::vector<QueuedScrobble>& latest, const std::vector<RetryUpdate>& updates);
 
     void enterRateLimitCooldownLocked(std::time_t now, std::time_t cooldownSeconds);
     bool isRateLimitedLocked(std::time_t now);
     std::atomic<bool>* shuttingDown_ = nullptr;
-    LastfmClient& client;
+    IScrobbleApi& client;
     std::function<void()> onInvalidSession;
+    Store store_;
 
     mutable std::mutex mutex;
     mutable std::vector<QueuedScrobble> cache_;

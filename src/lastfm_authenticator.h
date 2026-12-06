@@ -14,6 +14,8 @@
 
 class LastfmScrobbler;
 
+void openBrowserUrl(const std::string& url);
+
 class Authenticator
 {
   public:

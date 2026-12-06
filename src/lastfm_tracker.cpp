@@ -7,10 +7,10 @@
 
 #include "lastfm_exclusion_filters.h"
 #include "lastfm_tracker.h"
-#include "lastfm_core.h"
 #include "lastfm_settings.h"
 #include "lastfm_state.h"
 #include "lastfm_util.h"
+#include "scrobbling.h"
 #include "debug.h"
 
 #include <atomic>
@@ -203,7 +203,7 @@ bool LastfmTracker::refreshFooScrobblerTagAllows()
 bool LastfmTracker::nowPlayingAllowed()
 {
     return isPlaying && !playbackPaused && nowPlayingEligible && currentFooScrobblerTagAllows &&
-           !current.artist.empty() && !current.title.empty() && lastfmIsAuthenticated() && !lastfmIsSuspended() &&
+           !current.artist.empty() && !current.title.empty() && scrobblingAnyAuthenticated() && !lastfmIsSuspended() &&
            !lastfm::settings::disableNowPlaying();
 }
 
@@ -218,9 +218,8 @@ void LastfmTracker::reconcileNowPlaying(NowPlayingSync sync)
     if (nowPlayingActive && sync == NowPlayingSync::IfNeeded)
         return;
 
-    auto& scrobbler = LastfmCore::instance().scrobbler();
     nowPlayingActive =
-        sync == NowPlayingSync::TrackStart ? scrobbler.onNowPlaying(current) : scrobbler.sendNowPlayingOnly(current);
+        sync == NowPlayingSync::TrackStart ? scrobblingOnNowPlaying(current) : scrobblingSendNowPlayingOnly(current);
 }
 
 void LastfmTracker::hideNowPlaying()
@@ -229,7 +228,7 @@ void LastfmTracker::hideNowPlaying()
         return;
 
     nowPlayingActive = false;
-    LastfmCore::instance().scrobbler().removeNowPlayingStatus();
+    scrobblingRemoveNowPlaying();
 }
 
 bool LastfmTracker::trackIsExcluded(const LastfmTrackInfo& track, const file_info* externalInfo)
@@ -285,9 +284,8 @@ void LastfmTracker::refreshCurrentFileMetadata(bool allowDispatch)
     if (!allowDispatch || lastfmIsSuspended() || !currentFooScrobblerTagAllows)
         return;
 
-    auto& scrobbler = LastfmCore::instance().scrobbler();
     if (local.state == LocalScrobbleState::Submitted)
-        scrobbler.refreshPendingMetadata(local.queuedId, current);
+        scrobblingRefreshPending(local.queuedId, current);
 
     reconcileNowPlaying(NowPlayingSync::Resend);
 }
@@ -322,7 +320,7 @@ void LastfmTracker::on_playback_new_track(metadb_handle_ptr track)
     rules.paused = false;
     submitDynamicPendingIfAny();
     submitLocalScrobbleIfNeeded(false);
-    LastfmCore::instance().scrobbler().retryAsync();
+    scrobblingRetry();
 
     resetState();
     channel = newIsStream ? PlaybackChannel::DynamicStream : PlaybackChannel::LocalFile;
@@ -438,10 +436,9 @@ void LastfmTracker::on_playback_stop(play_control::t_stop_reason reason)
     rules.paused = false;
     submitDynamicPendingIfAny();
     submitLocalScrobbleIfNeeded(false);
-    auto& scrobbler = LastfmCore::instance().scrobbler();
     if (reason != play_control::stop_reason_shutting_down && reason != play_control::stop_reason_starting_another)
         hideNowPlaying();
-    scrobbler.retryAsync();
+    scrobblingRetry();
     resetState();
 }
 
@@ -519,13 +516,12 @@ void LastfmTracker::submitLocalScrobbleIfNeeded(bool allowFilterRecovery)
         return;
     }
 
-    if (!lastfmIsAuthenticated())
+    if (!scrobblingAnyAuthenticated())
         return;
 
     local.state = LocalScrobbleState::Submitted;
 
-    auto& scrobbler = LastfmCore::instance().scrobbler();
-    local.queuedId = scrobbler.queueScrobble(current, playbackTime, startWallclock, /*refreshOnSubmit=*/true);
+    local.queuedId = scrobblingQueue(current, playbackTime, startWallclock);
 }
 
 void LastfmTracker::handleDynamicStreamUpdate(const file_info& info)
@@ -748,7 +744,7 @@ void LastfmTracker::submitDynamicPendingIfAny()
     if (lastfmIsSuspended())
         return;
 
-    if (!lastfmIsAuthenticated())
+    if (!scrobblingAnyAuthenticated())
         return;
 
     const file_info* pendingSegmentInfo = dynamic.havePendingSegmentInfo ? &dynamic.pendingSegmentInfo : nullptr;
@@ -762,12 +758,10 @@ void LastfmTracker::submitDynamicPendingIfAny()
 
     dynamic.pendingState = DynamicPendingState::Empty;
 
-    auto& scrobbler = LastfmCore::instance().scrobbler();
-    scrobbler.queueScrobble(dynamic.pendingTrack, dynamic.pendingPlaybackTime, dynamic.pendingStartWallclock,
-                            /*refreshOnSubmit=*/true);
+    scrobblingQueue(dynamic.pendingTrack, dynamic.pendingPlaybackTime, dynamic.pendingStartWallclock);
     dynamic.pendingTrack = LastfmTrackInfo{};
     dynamic.havePendingSegmentInfo = false;
-    scrobbler.retryAsync();
+    scrobblingRetry();
 }
 
 void LastfmTracker::on_playback_dynamic_info(const file_info& info)

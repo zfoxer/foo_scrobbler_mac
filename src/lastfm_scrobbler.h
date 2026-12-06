@@ -16,14 +16,13 @@
 #include "lastfm_track_info.h"
 #include "lastfm_worker.h"
 
-class LastfmClient;
 class LastfmWorker;
 struct LastfmAuthState;
 
 class LastfmScrobbler
 {
   public:
-    explicit LastfmScrobbler(LastfmClient& client);
+    explicit LastfmScrobbler(IScrobbleApi& client, LastfmQueue::Store store = LastfmQueue::defaultStore());
     ~LastfmScrobbler();
 
     void shutdown();
@@ -33,7 +32,7 @@ class LastfmScrobbler
     void refreshPendingMetadata(std::uint64_t id, const LastfmTrackInfo& track);
 
     std::uint64_t queueScrobble(const LastfmTrackInfo& track, double playbackSeconds, std::time_t startWallclock,
-                                bool refreshOnSubmit);
+                                bool refreshOnSubmit, std::uint64_t id = 0);
 
     void retryAsync();
     void clearQueue();
@@ -46,11 +45,12 @@ class LastfmScrobbler
     }
 
   private:
+    void startWorker();
     void handleInvalidSessionOnce();
     void dispatchRetryIfDue(const char* reasonTag);
 
   private:
-    LastfmClient& client;
+    IScrobbleApi& client;
     LastfmQueue queue;
     LastfmWorker worker; //  Kepp the order for proper destruction later.
     std::atomic<bool> invalidSessionHandled{false};

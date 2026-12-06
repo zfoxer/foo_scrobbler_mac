@@ -341,13 +341,13 @@ static bool buildNowPlayingParams(std::map<std::string, std::string>& params, st
     LastfmAuthState state = lastfmGetAuthState();
     if (!state.isAuthenticated || state.sessionKey.empty())
     {
-        LFM_INFO("NowPlaying: not authenticated, skipping.");
+        LFM_INFO("Last.fm NowPlaying: not authenticated, skipping.");
         return false;
     }
 
     if (track.artist.empty() || track.title.empty())
     {
-        LFM_INFO("Missing track info, not submitting.");
+        LFM_INFO("Last.fm NowPlaying: missing track info, not submitting.");
         return false;
     }
 
@@ -356,7 +356,7 @@ static bool buildNowPlayingParams(std::map<std::string, std::string>& params, st
 
     if (apiKey.empty() || apiSecret.empty())
     {
-        LFM_INFO("NowPlaying: API key/secret not configured.");
+        LFM_INFO("Last.fm NowPlaying: API key/secret not configured.");
         return false;
     }
 
@@ -394,7 +394,7 @@ static LastfmScrobbleResult loadScrobbleAuth(ScrobbleAuth& out, const char* logP
 }
 
 static LastfmScrobbleResult postNowPlayingAndClassify(const std::string& formBody, abort_callback& abort,
-                                                      const char* okMessage = "NowPlaying OK.")
+                                                      const char* okMessage = "Last.fm NowPlaying OK.")
 {
     pfc::string8 body;
     std::string httpError;
@@ -403,7 +403,7 @@ static LastfmScrobbleResult postNowPlayingAndClassify(const std::string& formBod
         lastfm::util::httpPostFormToString("https://ws.audioscrobbler.com/2.0/", formBody, body, httpError, abort);
 
     if (httpOk)
-        LFM_DEBUG("NowPlaying response received. (size=" << body.get_length() << ")");
+        LFM_DEBUG("Last.fm NowPlaying response received. (size=" << body.get_length() << ")");
 
     const ApiOutcome outcome = classifyResponse(httpOk, httpError, body);
 
@@ -439,7 +439,7 @@ LastfmScrobbleResult LastfmWebApi::updateNowPlaying(const LastfmTrackInfo& track
 LastfmScrobbleResult LastfmWebApi::removeNowPlaying(abort_callback& abort)
 {
     ScrobbleAuth auth;
-    const LastfmScrobbleResult authResult = loadScrobbleAuth(auth, "RemoveNowPlaying");
+    const LastfmScrobbleResult authResult = loadScrobbleAuth(auth, "Last.fm RemoveNowPlaying");
     if (authResult != LastfmScrobbleResult::SUCCESS)
         return authResult;
 
@@ -449,7 +449,7 @@ LastfmScrobbleResult LastfmWebApi::removeNowPlaying(abort_callback& abort)
         {"sk", auth.state.sessionKey},
     };
 
-    return postNowPlayingAndClassify(buildSignedFormBody(params, auth.apiSecret), abort, "NowPlaying removed.");
+    return postNowPlayingAndClassify(buildSignedFormBody(params, auth.apiSecret), abort, "Last.fm NowPlaying removed.");
 }
 
 LastfmScrobbleResult LastfmWebApi::scrobble(const LastfmTrackInfo& track, double playbackSeconds,
@@ -465,7 +465,7 @@ LastfmScrobbleResult LastfmWebApi::scrobble(const LastfmTrackInfo& track, double
 #endif
 
     ScrobbleAuth auth;
-    const LastfmScrobbleResult authResult = loadScrobbleAuth(auth, "LastfmWebApi::scrobble()");
+    const LastfmScrobbleResult authResult = loadScrobbleAuth(auth, "Last.fm scrobble");
     if (authResult != LastfmScrobbleResult::SUCCESS)
         return authResult;
 
@@ -508,7 +508,7 @@ LastfmScrobbleResult LastfmWebApi::scrobble(const LastfmTrackInfo& track, double
 
     if (outcome.result == LastfmScrobbleResult::SUCCESS)
     {
-        LFM_INFO("Scrobble OK: " << track.artist.c_str() << " - " << track.title.c_str());
+        LFM_INFO("Last.fm scrobble OK: " << track.artist.c_str() << " - " << track.title.c_str());
     }
 
     return outcome.result;
@@ -530,12 +530,12 @@ LastfmScrobbleResult LastfmWebApi::scrobbleBatch(const std::vector<LastfmScrobbl
 
     if (requests.size() > 50)
     {
-        LFM_INFO("LastfmWebApi::scrobbleBatch(): batch too large: " << requests.size());
+        LFM_INFO("Last.fm scrobble batch too large: " << requests.size());
         return LastfmScrobbleResult::OTHER_ERROR;
     }
 
     ScrobbleAuth auth;
-    const LastfmScrobbleResult authResult = loadScrobbleAuth(auth, "LastfmWebApi::scrobbleBatch()");
+    const LastfmScrobbleResult authResult = loadScrobbleAuth(auth, "Last.fm scrobble batch");
     if (authResult != LastfmScrobbleResult::SUCCESS)
         return authResult;
 
@@ -550,7 +550,7 @@ LastfmScrobbleResult LastfmWebApi::scrobbleBatch(const std::vector<LastfmScrobbl
     {
         if (!appendIndexedScrobbleParams(params, requests[i], i, now))
         {
-            LFM_INFO("LastfmWebApi::scrobbleBatch(): missing artist/title at index " << (unsigned)i);
+            LFM_INFO("Last.fm scrobble batch: missing artist/title at index " << (unsigned)i);
             return LastfmScrobbleResult::OTHER_ERROR;
         }
     }
@@ -568,7 +568,7 @@ LastfmScrobbleResult LastfmWebApi::scrobbleBatch(const std::vector<LastfmScrobbl
     if (outcome.result == LastfmScrobbleResult::SUCCESS && outPerTrack && outcome.ignoredCount > 0 &&
         (!extractTrackOutcomes(body.c_str(), *outPerTrack) || outPerTrack->size() != requests.size()))
     {
-        LFM_INFO("Scrobble batch: per-track list does not match the batch, discarding it.");
+        LFM_INFO("Last.fm scrobble batch: per-track list does not match the batch, discarding it.");
         outPerTrack->clear();
     }
 
@@ -577,21 +577,21 @@ LastfmScrobbleResult LastfmWebApi::scrobbleBatch(const std::vector<LastfmScrobbl
         if (outcome.ignoredCount > 0)
         {
             const std::size_t ignored = std::min<std::size_t>(outcome.ignoredCount, requests.size());
-            LFM_INFO("Scrobble batch partially accepted: " << (unsigned)(requests.size() - ignored) << " of "
-                                                           << (unsigned)requests.size());
+            LFM_INFO("Last.fm scrobble batch partially accepted: " << (unsigned)(requests.size() - ignored) << " of "
+                                                                   << (unsigned)requests.size());
         }
         else if (requests.size() == 1)
         {
             const LastfmTrackInfo& track = requests.front().track;
-            LFM_INFO("Scrobble OK: " << track.artist.c_str() << " - " << track.title.c_str());
+            LFM_INFO("Last.fm scrobble OK: " << track.artist.c_str() << " - " << track.title.c_str());
         }
         else
         {
-            LFM_INFO("Scrobble batch OK: count=" << (unsigned)requests.size());
+            LFM_INFO("Last.fm scrobble batch OK: count=" << (unsigned)requests.size());
         }
     }
     else
-        LFM_INFO("Scrobble batch failed: result="
+        LFM_INFO("Last.fm scrobble batch failed: result="
                  << scrobbleResultToString(outcome.result) << " count=" << (unsigned)requests.size()
                  << " apiError=" << outcome.apiError
                  << " apiMessage=" << (outcome.apiMessage.empty() ? "<none>" : outcome.apiMessage.c_str()));

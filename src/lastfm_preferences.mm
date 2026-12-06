@@ -11,6 +11,7 @@
 #include "lastfm_core.h"
 #include "lastfm_settings.h"
 #include "lastfm_state.h"
+#include "listenbrainz.h"
 
 #include <cctype>
 #include <string>
@@ -97,6 +98,17 @@ static NSView* makeWrappedStack(NSStackView* stack)
     ]];
 
     return wrapper;
+}
+
+static NSStackView* makeStatusRow(NSTextField* status)
+{
+    status.translatesAutoresizingMaskIntoConstraints = NO;
+    status.lineBreakMode = NSLineBreakByTruncatingTail;
+    [status.widthAnchor constraintGreaterThanOrEqualToConstant:360.0].active = YES;
+
+    NSTextField* statusTitle = [NSTextField labelWithString:@"Status:"];
+    statusTitle.translatesAutoresizingMaskIntoConstraints = NO;
+    return makeControlRow(makeRowWithLabel(statusTitle, status));
 }
 
 enum TextFieldTag
@@ -304,12 +316,41 @@ static bool authFlowAwaitsCompletion(Authenticator::FlowStatus status)
            status == Authenticator::FlowStatus::Expired || status == Authenticator::FlowStatus::CompletionFailed ||
            status == Authenticator::FlowStatus::Completing;
 }
+
+static NSString* listenbrainzFlowStatusText(ListenBrainzFlow flow)
+{
+    switch (flow)
+    {
+    case ListenBrainzFlow::AwaitingToken:
+        return @"Paste your user token, then complete authentication.";
+    case ListenBrainzFlow::Checking:
+        return @"Checking the user token...";
+    case ListenBrainzFlow::Rejected:
+        return @"ListenBrainz rejected the user token.";
+    case ListenBrainzFlow::Failed:
+        return @"Could not check the user token. Please try again.";
+    case ListenBrainzFlow::Cleared:
+        return @"Authentication cleared. Pending scrobbles are kept.";
+    case ListenBrainzFlow::Idle:
+        break;
+    }
+    return @"User not authenticated.";
+}
+
+static NSString* authenticatedStatusText(const std::string& user, std::size_t pending)
+{
+    NSString* text = [NSString stringWithFormat:@"Authenticated as %@.", nsString(user)];
+    return pending ? [text stringByAppendingFormat:@" %lu pending.", (unsigned long)pending] : text;
+}
 } // namespace
 
 @interface LastfmPreferencesController : NSViewController <NSTextFieldDelegate>
 @property(nonatomic, strong) NSPopUpButton* consolePopup;
 @property(nonatomic, strong) NSButton* authButton;
 @property(nonatomic, strong) NSTextField* authStatusLabel;
+@property(nonatomic, strong) NSSecureTextField* listenbrainzTokenField;
+@property(nonatomic, strong) NSButton* listenbrainzButton;
+@property(nonatomic, strong) NSTextField* listenbrainzStatusLabel;
 @property(nonatomic, strong) NSTimer* authStatusTimer;
 @property(nonatomic, strong) NSButton* showPlaybackMenuCheckbox;
 @property(nonatomic, strong) NSButton* disableNowPlayingCheckbox;
@@ -333,7 +374,7 @@ static bool authFlowAwaitsCompletion(Authenticator::FlowStatus status)
     tabs.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
     [self.view addSubview:tabs];
 
-    [tabs addTabViewItem:[self tabWithIdentifier:@"general" label:@"General" view:[self makeGeneralView]]];
+    [tabs addTabViewItem:[self tabWithIdentifier:@"services" label:@"Services" view:[self makeServicesView]]];
     [tabs addTabViewItem:[self tabWithIdentifier:@"scrobbling" label:@"Scrobbling" view:[self makeScrobblingView]]];
     [tabs addTabViewItem:[self tabWithIdentifier:@"tags" label:@"Tags" view:[self makeTagsView]]];
     [tabs addTabViewItem:[self tabWithIdentifier:@"exclusions" label:@"Exclusions" view:[self makeExclusionsView]]];
@@ -439,34 +480,33 @@ static bool authFlowAwaitsCompletion(Authenticator::FlowStatus status)
     return makeControlRow(controls);
 }
 
-- (NSView*)makeGeneralView
+- (NSView*)makeServicesView
 {
     NSStackView* stack = makeStack();
-    [stack addArrangedSubview:makeHeader(@"Console")];
-
-    self.consolePopup = [self newPopupWithItems:@[ @"None", @"Basic", @"Debug" ] action:@selector(onConsolePopup:)];
-    [stack addArrangedSubview:makeRow(@"Log level:", self.consolePopup)];
-
-    [stack addArrangedSubview:makeHeader(@"Playback Menu")];
-
-    self.showPlaybackMenuCheckbox =
-        [self newCheckboxWithTitle:@"Show Last.fm in the Playback menu" action:@selector(onShowPlaybackMenu:)];
-    [stack addArrangedSubview:makeControlRow(self.showPlaybackMenuCheckbox)];
-
-    [stack addArrangedSubview:makeHeader(@"Authentication")];
+    [stack addArrangedSubview:makeHeader(@"Last.fm")];
 
     self.authButton = [NSButton buttonWithTitle:@"Authenticate" target:self action:@selector(onAuthButton:)];
     self.authButton.translatesAutoresizingMaskIntoConstraints = NO;
     [stack addArrangedSubview:makeControlRow(self.authButton)];
 
     self.authStatusLabel = [NSTextField labelWithString:@""];
-    self.authStatusLabel.translatesAutoresizingMaskIntoConstraints = NO;
-    self.authStatusLabel.lineBreakMode = NSLineBreakByTruncatingTail;
-    [self.authStatusLabel.widthAnchor constraintGreaterThanOrEqualToConstant:360.0].active = YES;
+    [stack addArrangedSubview:makeStatusRow(self.authStatusLabel)];
 
-    NSTextField* statusTitle = [NSTextField labelWithString:@"Status:"];
-    statusTitle.translatesAutoresizingMaskIntoConstraints = NO;
-    [stack addArrangedSubview:makeControlRow(makeRowWithLabel(statusTitle, self.authStatusLabel))];
+    [stack addArrangedSubview:makeHeader(@"ListenBrainz")];
+
+    self.listenbrainzTokenField = [[NSSecureTextField alloc] initWithFrame:NSZeroRect];
+    self.listenbrainzTokenField.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.listenbrainzTokenField.widthAnchor constraintGreaterThanOrEqualToConstant:300.0].active = YES;
+    [stack addArrangedSubview:makeRow(@"User token:", self.listenbrainzTokenField)];
+
+    self.listenbrainzButton = [NSButton buttonWithTitle:@"Authenticate"
+                                                 target:self
+                                                 action:@selector(onListenBrainzButton:)];
+    self.listenbrainzButton.translatesAutoresizingMaskIntoConstraints = NO;
+    [stack addArrangedSubview:makeControlRow(self.listenbrainzButton)];
+
+    self.listenbrainzStatusLabel = [NSTextField labelWithString:@""];
+    [stack addArrangedSubview:makeStatusRow(self.listenbrainzStatusLabel)];
 
     return makeWrappedStack(stack);
 }
@@ -474,7 +514,7 @@ static bool authFlowAwaitsCompletion(Authenticator::FlowStatus status)
 - (NSView*)makeScrobblingView
 {
     NSStackView* stack = makeStack();
-    [stack addArrangedSubview:makeHeader(@"Scrobbling")];
+    [stack addArrangedSubview:makeHeader(@"Submission Behavior")];
 
     self.disableNowPlayingCheckbox =
         [self newCheckboxWithTitle:@"Disable Now Playing notifications" action:@selector(onDisableNowPlaying:)];
@@ -490,6 +530,17 @@ static bool authFlowAwaitsCompletion(Authenticator::FlowStatus status)
                                          action:@selector(onDynamicPopup:)];
     self.dynamicSourcesLabel = makeLabel(@"Use:");
     [stack addArrangedSubview:makeRowWithLabel(self.dynamicSourcesLabel, self.dynamicPopup)];
+
+    [stack addArrangedSubview:makeHeader(@"Console")];
+
+    self.consolePopup = [self newPopupWithItems:@[ @"None", @"Basic", @"Debug" ] action:@selector(onConsolePopup:)];
+    [stack addArrangedSubview:makeRow(@"Log level:", self.consolePopup)];
+
+    [stack addArrangedSubview:makeHeader(@"Playback Menu")];
+
+    self.showPlaybackMenuCheckbox =
+        [self newCheckboxWithTitle:@"Show Scrobbling in the Playback menu" action:@selector(onShowPlaybackMenu:)];
+    [stack addArrangedSubview:makeControlRow(self.showPlaybackMenuCheckbox)];
 
     return makeWrappedStack(stack);
 }
@@ -590,7 +641,7 @@ static bool authFlowAwaitsCompletion(Authenticator::FlowStatus status)
     const Authenticator::FlowStatus flow = authenticator.flowStatus();
     self.authStatusLabel.stringValue =
         state.isAuthenticated
-            ? [NSString stringWithFormat:@"Authenticated as %@.", nsString(state.username)]
+            ? authenticatedStatusText(state.username, LastfmCore::instance().scrobbler().pendingCount())
             : authFlowStatusText(flow);
     if (state.isAuthenticated && lastfmApiKeyRejected())
         self.authStatusLabel.stringValue = @"Last.fm rejected the API key. Pending scrobbles are kept.";
@@ -602,6 +653,25 @@ static bool authFlowAwaitsCompletion(Authenticator::FlowStatus status)
     else
         self.authButton.title = @"Authenticate";
     self.authButton.enabled = !authenticator.flowBusy();
+
+    const bool listenbrainzAuthenticated = listenbrainzIsAuthenticated();
+    const ListenBrainzFlow listenbrainzFlowState = listenbrainzFlow();
+    self.listenbrainzStatusLabel.stringValue =
+        listenbrainzAuthenticated ? authenticatedStatusText(listenbrainzUsername(), listenbrainzPendingCount())
+                                  : listenbrainzFlowStatusText(listenbrainzFlowState);
+
+    if (listenbrainzAuthenticated)
+        self.listenbrainzButton.title = @"Clear Authentication";
+    else if (listenbrainzFlowState == ListenBrainzFlow::Idle || listenbrainzFlowState == ListenBrainzFlow::Cleared)
+        self.listenbrainzButton.title = @"Authenticate";
+    else
+        self.listenbrainzButton.title = @"Complete Authentication";
+
+    const bool listenbrainzChecking = listenbrainzFlowState == ListenBrainzFlow::Checking;
+    self.listenbrainzButton.enabled = !listenbrainzChecking;
+    self.listenbrainzTokenField.enabled = !listenbrainzAuthenticated && !listenbrainzChecking;
+    if (listenbrainzAuthenticated)
+        self.listenbrainzTokenField.stringValue = @"";
 }
 
 - (void)loadSettings
@@ -644,6 +714,16 @@ static bool authFlowAwaitsCompletion(Authenticator::FlowStatus status)
         authenticator.clearAuthentication();
     else
         authenticator.authenticateAsync();
+
+    [self refreshAuthStatus];
+}
+
+- (IBAction)onListenBrainzButton:(id)sender
+{
+    if (listenbrainzIsAuthenticated())
+        listenbrainzClearAuthentication();
+    else
+        listenbrainzAuthenticate(cppString(self.listenbrainzTokenField.stringValue));
 
     [self refreshAuthStatus];
 }

@@ -52,8 +52,6 @@ void lastfmSetAuthState(const LastfmAuthState& state)
     cfgLastfmAuthenticated.set(state.isAuthenticated);
     cfgLastfmUsername.set(state.username.c_str());
     cfgLastfmSessionKey.set(state.sessionKey.c_str());
-    if (state.isAuthenticated)
-        cfgLastfmSuspended.set(false);
 }
 
 bool lastfmIsAuthenticated()
@@ -70,7 +68,7 @@ bool lastfmIsSuspended()
 
 void lastfmClearAuthentication()
 {
-    LFM_DEBUG("Clearing cfg state.");
+    LFM_DEBUG("Last.fm clearing cfg state.");
 
     pfc::string8 user;
     {
@@ -79,11 +77,10 @@ void lastfmClearAuthentication()
         cfgLastfmAuthenticated.set(false);
         cfgLastfmUsername.set("");
         cfgLastfmSessionKey.set("");
-        cfgLastfmSuspended.set(false);
     }
 
     pfc::string_formatter f;
-    f << "Now authenticated=" << (lastfmIsAuthenticated() ? 1 : 0) << ", user='" << user << "'";
+    f << "Last.fm now authenticated=" << (lastfmIsAuthenticated() ? 1 : 0) << ", user='" << user << "'";
     LFM_INFO(f.c_str());
 }
 
@@ -91,15 +88,13 @@ void lastfmClearSuspension()
 {
     LFM_DEBUG("Clearing suspend state.");
 
-    pfc::string8 user;
     {
         std::lock_guard<std::mutex> lock(authMutex);
         cfgLastfmSuspended.set(false);
-        user = cfgLastfmUsername.get();
     }
 
     pfc::string_formatter f;
-    f << "Suspended=" << (lastfmIsSuspended() ? "yes" : "no") << ", user='" << user << "'";
+    f << "Suspended=" << (lastfmIsSuspended() ? "yes" : "no");
     LFM_INFO(f.c_str());
 }
 
@@ -107,15 +102,13 @@ void lastfmSuspendCurrentUser()
 {
     LFM_DEBUG("Suspending current user.");
 
-    pfc::string8 user;
     {
         std::lock_guard<std::mutex> lock(authMutex);
         cfgLastfmSuspended.set(true);
-        user = cfgLastfmUsername.get();
     }
 
     pfc::string_formatter f;
-    f << "Suspended=" << (lastfmIsSuspended() ? "yes" : "no") << ", user='" << user << "'";
+    f << "Suspended=" << (lastfmIsSuspended() ? "yes" : "no");
     LFM_INFO(f.c_str());
 }
 

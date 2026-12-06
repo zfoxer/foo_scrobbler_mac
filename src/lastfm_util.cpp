@@ -390,7 +390,7 @@ std::string urlEncode(const std::string& value)
 }
 
 bool httpRequestToString(const char* method, const char* url, pfc::string8& outBody, std::string& outError,
-                         abort_callback& abort)
+                         abort_callback& abort, const std::vector<std::string>& headers)
 {
     outBody.reset();
     outError.clear();
@@ -410,6 +410,8 @@ bool httpRequestToString(const char* method, const char* url, pfc::string8& outB
     {
         auto client = standard_api_create_t<http_client>();
         http_request::ptr req = client->create_request(method);
+        for (const auto& header : headers)
+            req->add_header(header.c_str());
 
         LFM_DEBUG("HTTP " << method << " " << redact_url_for_log(url).c_str());
 
@@ -435,7 +437,7 @@ bool httpPostToString(const char* url, pfc::string8& outBody, std::string& outEr
 }
 
 bool httpPostFormToString(const char* url, const std::string& formBody, pfc::string8& outBody, std::string& outError,
-                          abort_callback& abort)
+                          abort_callback& abort, const char* contentType, const std::vector<std::string>& headers)
 {
     outBody.reset();
     outError.clear();
@@ -450,6 +452,8 @@ bool httpPostFormToString(const char* url, const std::string& formBody, pfc::str
     {
         auto client = standard_api_create_t<http_client>();
         http_request::ptr req = client->create_request("POST");
+        for (const auto& header : headers)
+            req->add_header(header.c_str());
 
         service_ptr_t<http_request_post_v2> post;
         if (!req->service_query_t(post))
@@ -460,7 +464,7 @@ bool httpPostFormToString(const char* url, const std::string& formBody, pfc::str
 
         LFM_DEBUG("HTTP POST " << redact_url_for_log(url).c_str() << " bodyBytes=" << formBody.size());
 
-        post->set_post_data(formBody.data(), formBody.size(), "application/x-www-form-urlencoded");
+        post->set_post_data(formBody.data(), formBody.size(), contentType);
         file::ptr stream = post->run_ex(url, abort);
         return readHttpStreamToString(stream, outBody, outError, abort);
     }

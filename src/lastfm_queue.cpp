@@ -6,7 +6,6 @@
 //
 
 #include "lastfm_queue.h"
-#include "lastfm_client.h"
 #include "debug.h"
 
 #include <foobar2000/SDK/foobar2000.h>
@@ -94,7 +93,7 @@ static std::uint64_t nextQueueId()
     return id ? id : 1;
 }
 
-static bool lastfmDailyBudgetExhausted(const std::function<bool()>& isShuttingDown)
+static bool lastfmDailyBudgetExhausted(const LastfmQueue::Store& store, const std::function<bool()>& isShuttingDown)
 {
     if (isShuttingDown && isShuttingDown())
         return true; // treat as exhausted during shutdown: do nothing
@@ -109,17 +108,17 @@ static bool lastfmDailyBudgetExhausted(const std::function<bool()>& isShuttingDo
 
     const int todayStamp = (tmNow.tm_year + 1900) * 10000 + (tmNow.tm_mon + 1) * 100 + tmNow.tm_mday;
 
-    if (cfgLastfmDayStamp.get() != todayStamp)
+    if (store.dayStamp.get() != todayStamp)
     {
         if (isShuttingDown && isShuttingDown())
             return true;
 
-        cfgLastfmDayStamp.set(todayStamp);
-        cfgLastfmScrobblesToday.set(0);
+        store.dayStamp.set(todayStamp);
+        store.scrobblesToday.set(0);
     }
 
-    const int64_t dailyBudget = static_cast<int64_t>(cfgLastfmDailyBudget.get());
-    const int64_t todayCount = static_cast<int64_t>(cfgLastfmScrobblesToday.get());
+    const int64_t dailyBudget = static_cast<int64_t>(store.dailyBudget.get());
+    const int64_t todayCount = static_cast<int64_t>(store.scrobblesToday.get());
     if (dailyBudget > 0 && todayCount >= dailyBudget)
         return true;
 
@@ -233,7 +232,7 @@ void LastfmQueue::ensureCacheLoadedLocked() const
 
     cache_.clear();
 
-    pfc::string8 raw = cfgLastfmPendingScrobbles.get();
+    pfc::string8 raw = store_.pending.get();
     const char* data = raw.c_str();
     if (!data || !*data)
     {
@@ -257,10 +256,10 @@ void LastfmQueue::ensureCacheLoadedLocked() const
             const bool hasUnsupportedHeader = !first.empty() && first[0] == '#';
             const char* const message =
                 hasUnsupportedHeader
-                    ? "Queue: unsupported persisted queue version; ignoring pending scrobbles."
-                    : "Queue: headerless legacy persisted queue is no longer supported; ignoring pending scrobbles.";
+                    ? "queue: unsupported persisted queue version; ignoring pending scrobbles."
+                    : "queue: headerless legacy persisted queue is no longer supported; ignoring pending scrobbles.";
 
-            LFM_INFO(message);
+            LFM_INFO(client.name() << " " << message);
 
             cacheLoaded_ = true;
             return;
@@ -338,12 +337,12 @@ void LastfmQueue::saveCacheLocked()
         raw += "\n";
     }
 
-    cfgLastfmPendingScrobbles.set(raw);
+    store_.pending.set(raw);
     cacheLoaded_ = true;
 }
 
 LastfmQueue::RetryUpdate LastfmQueue::makeFailureRetryUpdate(const QueuedScrobble& q, LastfmScrobbleResult result,
-                                                             std::time_t nowSchedule)
+                                                             std::time_t nowSchedule, const IScrobbleApi& client)
 {
     RetryUpdate u;
     u.id = q.id;
@@ -370,9 +369,8 @@ LastfmQueue::RetryUpdate LastfmQueue::makeFailureRetryUpdate(const QueuedScrobbl
         {
             u.remove = true;
             const char* reason = result == LastfmScrobbleResult::OTHER_ERROR ? "OTHER_ERRORs" : "unknown errors";
-            LFM_INFO("Queue: dropping scrobble after repeated " << reason << ": " << q.artist.c_str() << " - "
-                                                                << q.title.c_str()
-                                                                << " (otherErrorCount=" << u.newOtherErrorCount << ")");
+            LFM_INFO(client.name() << " queue: dropping scrobble after repeated " << reason << ": " << q.artist.c_str()
+                                   << " - " << q.title.c_str() << " (otherErrorCount=" << u.newOtherErrorCount << ")");
         }
     }
 
@@ -384,9 +382,11 @@ LastfmQueue::RetryUpdate LastfmQueue::makeFailureRetryUpdate(const QueuedScrobbl
     return u;
 }
 
-LastfmQueue::DispatchOutcome LastfmQueue::dispatchSinglesAndBuildRetryUpdates(
-    const std::vector<QueuedScrobble>& snapshot, unsigned maxToAttempt, const std::function<bool()>& isShuttingDown,
-    LastfmClient& client, const std::function<void()>& onInvalidSession, int64_t dailyBudget, abort_callback& abort)
+LastfmQueue::DispatchOutcome
+LastfmQueue::dispatchSinglesAndBuildRetryUpdates(const std::vector<QueuedScrobble>& snapshot, unsigned maxToAttempt,
+                                                 const std::function<bool()>& isShuttingDown, IScrobbleApi& client,
+                                                 const std::function<void()>& onInvalidSession, cfg_int& scrobblesToday,
+                                                 int64_t dailyBudget, abort_callback& abort)
 {
     const std::time_t nowCheck = std::time(nullptr);
 
@@ -406,7 +406,7 @@ LastfmQueue::DispatchOutcome LastfmQueue::dispatchSinglesAndBuildRetryUpdates(
 
         if (q.artist.empty() || q.title.empty())
         {
-            LFM_INFO("Queue: pending still invalid metadata, deferring.");
+            LFM_INFO(client.name() << " queue: pending still invalid metadata, deferring.");
             continue;
         }
 
@@ -435,9 +435,9 @@ LastfmQueue::DispatchOutcome LastfmQueue::dispatchSinglesAndBuildRetryUpdates(
             {
                 const bool dailyLimit = outcome.ignoredCode == K_IGNORED_CODE_DAILY_LIMIT;
 
-                LFM_INFO("Queue: Last.fm refused (code " << outcome.ignoredCode << ") " << q.artist.c_str() << " - "
-                                                         << q.title.c_str() << ": " << outcome.ignoredText.c_str()
-                                                         << (dailyLimit ? " [kept]" : " [dropped]"));
+                LFM_INFO(client.name() << " queue: refused (code " << outcome.ignoredCode << ") " << q.artist.c_str()
+                                       << " - " << q.title.c_str() << ": " << outcome.ignoredText.c_str()
+                                       << (dailyLimit ? " [kept]" : " [dropped]"));
 
                 if (dailyLimit)
                 {
@@ -456,9 +456,9 @@ LastfmQueue::DispatchOutcome LastfmQueue::dispatchSinglesAndBuildRetryUpdates(
             if (!outcome.accepted)
                 continue;
 
-            cfgLastfmScrobblesToday.set(cfgLastfmScrobblesToday.get() + 1);
+            scrobblesToday.set(scrobblesToday.get() + 1);
 
-            if (dailyBudget > 0 && cfgLastfmScrobblesToday.get() >= dailyBudget)
+            if (dailyBudget > 0 && scrobblesToday.get() >= dailyBudget)
                 break;
 
             continue;
@@ -475,7 +475,7 @@ LastfmQueue::DispatchOutcome LastfmQueue::dispatchSinglesAndBuildRetryUpdates(
 
         const std::time_t nowSchedule = std::time(nullptr);
 
-        u = makeFailureRetryUpdate(q, res, nowSchedule);
+        u = makeFailureRetryUpdate(q, res, nowSchedule, client);
         if (res == LastfmScrobbleResult::RATE_LIMITED)
         {
             out.updates.push_back(u);
@@ -489,9 +489,11 @@ LastfmQueue::DispatchOutcome LastfmQueue::dispatchSinglesAndBuildRetryUpdates(
     return out;
 }
 
-LastfmQueue::DispatchOutcome LastfmQueue::dispatchAndBuildRetryUpdates(
-    const std::vector<QueuedScrobble>& snapshot, unsigned maxToAttempt, const std::function<bool()>& isShuttingDown,
-    LastfmClient& client, const std::function<void()>& onInvalidSession, int64_t dailyBudget, abort_callback& abort)
+LastfmQueue::DispatchOutcome
+LastfmQueue::dispatchAndBuildRetryUpdates(const std::vector<QueuedScrobble>& snapshot, unsigned maxToAttempt,
+                                          const std::function<bool()>& isShuttingDown, IScrobbleApi& client,
+                                          const std::function<void()>& onInvalidSession, cfg_int& scrobblesToday,
+                                          int64_t dailyBudget, abort_callback& abort)
 {
     const std::time_t nowCheck = std::time(nullptr);
     std::vector<const QueuedScrobble*> batch;
@@ -510,7 +512,7 @@ LastfmQueue::DispatchOutcome LastfmQueue::dispatchAndBuildRetryUpdates(
 
         if (q.artist.empty() || q.title.empty())
         {
-            LFM_INFO("Queue: pending still invalid metadata, deferring.");
+            LFM_INFO(client.name() << " queue: pending still invalid metadata, deferring.");
             continue;
         }
 
@@ -582,9 +584,9 @@ LastfmQueue::DispatchOutcome LastfmQueue::dispatchAndBuildRetryUpdates(
             {
                 const bool dailyLimit = outcomes[i].ignoredCode == K_IGNORED_CODE_DAILY_LIMIT;
 
-                LFM_INFO("Queue: Last.fm refused (code "
-                         << outcomes[i].ignoredCode << ") " << q->artist.c_str() << " - " << q->title.c_str() << ": "
-                         << outcomes[i].ignoredText.c_str() << (dailyLimit ? " [kept]" : " [dropped]"));
+                LFM_INFO(client.name() << " queue: refused (code " << outcomes[i].ignoredCode << ") "
+                                       << q->artist.c_str() << " - " << q->title.c_str() << ": "
+                                       << outcomes[i].ignoredText.c_str() << (dailyLimit ? " [kept]" : " [dropped]"));
 
                 if (dailyLimit)
                 {
@@ -610,7 +612,7 @@ LastfmQueue::DispatchOutcome LastfmQueue::dispatchAndBuildRetryUpdates(
         if (isShuttingDown && isShuttingDown())
             return out;
 
-        cfgLastfmScrobblesToday.set(cfgLastfmScrobblesToday.get() + acceptedCount);
+        scrobblesToday.set(scrobblesToday.get() + acceptedCount);
         return out;
     }
 
@@ -623,17 +625,17 @@ LastfmQueue::DispatchOutcome LastfmQueue::dispatchAndBuildRetryUpdates(
 
     if (batchResult == LastfmScrobbleResult::OTHER_ERROR)
     {
-        LFM_INFO(
-            "Queue: batch scrobble returned OTHER_ERROR, falling back to singles for count=" << (unsigned)batch.size());
+        LFM_INFO(client.name() << " queue: batch scrobble returned OTHER_ERROR, falling back to singles for count="
+                               << (unsigned)batch.size());
         return dispatchSinglesAndBuildRetryUpdates(snapshot, maxToAttempt, isShuttingDown, client, onInvalidSession,
-                                                   dailyBudget, abort);
+                                                   scrobblesToday, dailyBudget, abort);
     }
 
     const std::time_t nowSchedule = std::time(nullptr);
 
     for (const QueuedScrobble* q : batch)
     {
-        RetryUpdate u = makeFailureRetryUpdate(*q, batchResult, nowSchedule);
+        RetryUpdate u = makeFailureRetryUpdate(*q, batchResult, nowSchedule, client);
         if (batchResult == LastfmScrobbleResult::RATE_LIMITED)
             out.rateLimited = true;
 
@@ -670,9 +672,14 @@ void LastfmQueue::mergeRetryUpdates(std::vector<QueuedScrobble>& latest, const s
     }
 }
 
-LastfmQueue::LastfmQueue(LastfmClient& client, std::function<void()> onInvalidSession)
-    : client(client), onInvalidSession(std::move(onInvalidSession))
+LastfmQueue::LastfmQueue(IScrobbleApi& client, Store store, std::function<void()> onInvalidSession)
+    : client(client), onInvalidSession(std::move(onInvalidSession)), store_(store)
 {
+}
+
+LastfmQueue::Store LastfmQueue::defaultStore()
+{
+    return {cfgLastfmPendingScrobbles, cfgLastfmDailyBudget, cfgLastfmScrobblesToday, cfgLastfmDayStamp};
 }
 
 void LastfmQueue::refreshPendingScrobbleMetadata(std::uint64_t id, const LastfmTrackInfo& track)
@@ -688,7 +695,7 @@ void LastfmQueue::refreshPendingScrobbleMetadata(std::uint64_t id, const LastfmT
         if (it->id != id)
             continue;
 
-        LFM_DEBUG("Queue: refresh metadata");
+        LFM_DEBUG(client.name() << " queue: refresh metadata");
 
         // Only overwrite with non-empty values
         if (!track.artist.empty())
@@ -710,7 +717,7 @@ void LastfmQueue::refreshPendingScrobbleMetadata(std::uint64_t id, const LastfmT
 }
 
 std::uint64_t LastfmQueue::queueScrobbleForRetry(const LastfmTrackInfo& track, double playbackSeconds,
-                                                 bool refreshOnSubmit, std::time_t startTimestamp)
+                                                 bool refreshOnSubmit, std::time_t startTimestamp, std::uint64_t id)
 {
     if (track.artist.empty() || track.title.empty())
         return 0;
@@ -725,7 +732,7 @@ std::uint64_t LastfmQueue::queueScrobbleForRetry(const LastfmTrackInfo& track, d
     q.playbackSeconds = playbackSeconds;
     q.startTimestamp = startTimestamp;
     q.refreshOnSubmit = refreshOnSubmit;
-    q.id = nextQueueId();
+    q.id = id ? id : nextQueueId();
     q.otherErrorCount = 0;
 
     std::lock_guard<std::mutex> lock(mutex);
@@ -733,7 +740,7 @@ std::uint64_t LastfmQueue::queueScrobbleForRetry(const LastfmTrackInfo& track, d
     cache_.push_back(q);
     saveCacheLocked();
 
-    LFM_DEBUG("Queue: stored scrobble, pending=" << (unsigned)cache_.size());
+    LFM_DEBUG(client.name() << " queue: stored scrobble, pending=" << (unsigned)cache_.size());
 
     return q.id;
 }
@@ -749,7 +756,7 @@ void LastfmQueue::enterRateLimitCooldownLocked(std::time_t now, std::time_t cool
 
     if (!rateLimitLogged_)
     {
-        LFM_INFO("Queue: pausing retries for " << static_cast<long long>(cooldownSeconds) << "s.");
+        LFM_INFO(client.name() << " queue: pausing retries for " << static_cast<long long>(cooldownSeconds) << "s.");
         rateLimitLogged_ = true;
     }
 }
@@ -786,11 +793,11 @@ void LastfmQueue::retryQueuedScrobbles(abort_callback& abort)
             return;
     }
 
-    if (lastfmDailyBudgetExhausted(isShuttingDown))
+    if (lastfmDailyBudgetExhausted(store_, isShuttingDown))
         return;
 
-    const int64_t dailyBudget = static_cast<int64_t>(cfgLastfmDailyBudget.get());
-    const int64_t todayCount = static_cast<int64_t>(cfgLastfmScrobblesToday.get());
+    const int64_t dailyBudget = static_cast<int64_t>(store_.dailyBudget.get());
+    const int64_t todayCount = static_cast<int64_t>(store_.scrobblesToday.get());
 
     int64_t remaining = (dailyBudget > 0) ? (dailyBudget - todayCount) : INT64_MAX;
     remaining = std::max<int64_t>(0, remaining);
@@ -813,7 +820,7 @@ void LastfmQueue::retryQueuedScrobbles(abort_callback& abort)
         return;
 
     const auto dispatch = dispatchAndBuildRetryUpdates(snapshot, maxToAttempt, isShuttingDown, client, onInvalidSession,
-                                                       dailyBudget, abort);
+                                                       store_.scrobblesToday, dailyBudget, abort);
 
     if (isShuttingDown())
         return;
@@ -838,7 +845,7 @@ void LastfmQueue::retryQueuedScrobbles(abort_callback& abort)
         return;
 
     saveCacheLocked();
-    LFM_DEBUG("Queue: merge-save done, pending=" << (unsigned)cache_.size());
+    LFM_DEBUG(client.name() << " queue: merge-save done, pending=" << (unsigned)cache_.size());
 }
 
 std::size_t LastfmQueue::getPendingScrobbleCount() const
@@ -850,7 +857,7 @@ std::size_t LastfmQueue::getPendingScrobbleCount() const
 
 bool LastfmQueue::hasDueScrobble(std::time_t now)
 {
-    if (lastfmDailyBudgetExhausted({}))
+    if (lastfmDailyBudgetExhausted(store_, {}))
         return false;
 
     std::lock_guard<std::mutex> lock(mutex);
@@ -872,7 +879,7 @@ void LastfmQueue::clearAll()
     saveCacheLocked();
     rateLimitedUntil_ = 0;
     rateLimitLogged_ = false;
-    LFM_INFO("Queue: cleared all pending scrobbles.");
+    LFM_INFO(client.name() << " queue: cleared all pending scrobbles.");
 }
 
 bool LastfmQueue::drainEnabled()

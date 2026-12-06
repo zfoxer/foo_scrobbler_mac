@@ -19,6 +19,9 @@
 		0A25B5D02ED9FEBE000144A2 /* main.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0A25B5CF2ED9FEB9000144A2 /* main.cpp */; };
 		0A3330352EEF7BBA00DD5496 /* lastfm_core.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0A3330342EEF7BB900DD5496 /* lastfm_core.cpp */; };
 		0A3330382EEF881000DD5496 /* lastfm_state.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0A3330372EEF880F00DD5496 /* lastfm_state.cpp */; };
+		0A37EB4730C5F83F00E398C2 /* scrobbling.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0A37EB4630C5F83F00E398C2 /* scrobbling.cpp */; };
+		0A37EB4830C5F83F00E398C2 /* listenbrainz_client.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0A37EB4430C5F83F00E398C2 /* listenbrainz_client.cpp */; };
+		0A37EB4930C5F83F00E398C2 /* listenbrainz.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0A37EB4230C5F83F00E398C2 /* listenbrainz.cpp */; };
 		0A56BB642EEE5B260030E535 /* lastfm_util.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0A56BB632EEE5B240030E535 /* lastfm_util.cpp */; };
 		0A59AAD02EEA2310000F0EFE /* debug.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0A59AACF2EEA2309000F0EFE /* debug.cpp */; };
 		0A633B162ED744D3001B8318 /* lastfm_tracker.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0A633B152ED744C0001B8318 /* lastfm_tracker.cpp */; };
@@ -62,6 +65,13 @@
 		0A3330342EEF7BB900DD5496 /* lastfm_core.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = lastfm_core.cpp; sourceTree = "<group>"; };
 		0A3330362EEF87C800DD5496 /* lastfm_state.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = lastfm_state.h; sourceTree = "<group>"; };
 		0A3330372EEF880F00DD5496 /* lastfm_state.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = lastfm_state.cpp; sourceTree = "<group>"; };
+		0A37EB4030C5F83F00E398C2 /* lastfm_scrobble_api.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = lastfm_scrobble_api.h; sourceTree = "<group>"; };
+		0A37EB4130C5F83F00E398C2 /* listenbrainz.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = listenbrainz.h; sourceTree = "<group>"; };
+		0A37EB4230C5F83F00E398C2 /* listenbrainz.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = listenbrainz.cpp; sourceTree = "<group>"; };
+		0A37EB4330C5F83F00E398C2 /* listenbrainz_client.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = listenbrainz_client.h; sourceTree = "<group>"; };
+		0A37EB4430C5F83F00E398C2 /* listenbrainz_client.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = listenbrainz_client.cpp; sourceTree = "<group>"; };
+		0A37EB4530C5F83F00E398C2 /* scrobbling.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = scrobbling.h; sourceTree = "<group>"; };
+		0A37EB4630C5F83F00E398C2 /* scrobbling.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = scrobbling.cpp; sourceTree = "<group>"; };
 		0A56BB622EEE5A390030E535 /* lastfm_util.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = lastfm_util.h; sourceTree = "<group>"; };
 		0A56BB632EEE5B240030E535 /* lastfm_util.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = lastfm_util.cpp; sourceTree = "<group>"; };
 		0A587E5A2ED9532800BE2675 /* lastfm_auth.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = lastfm_auth.h; sourceTree = "<group>"; };
@@ -112,6 +122,13 @@
 		0F1FDDA42AA0AD9B00DE8967 = {
 			isa = PBXGroup;
 			children = (
+				0A37EB4030C5F83F00E398C2 /* lastfm_scrobble_api.h */,
+				0A37EB4130C5F83F00E398C2 /* listenbrainz.h */,
+				0A37EB4230C5F83F00E398C2 /* listenbrainz.cpp */,
+				0A37EB4330C5F83F00E398C2 /* listenbrainz_client.h */,
+				0A37EB4430C5F83F00E398C2 /* listenbrainz_client.cpp */,
+				0A37EB4530C5F83F00E398C2 /* scrobbling.h */,
+				0A37EB4630C5F83F00E398C2 /* scrobbling.cpp */,
 				0A7EDCCA2EDBC46700CAC611 /* debug.h */,
 				0A59AACF2EEA2309000F0EFE /* debug.cpp */,
 				0F1FDDBC2AA0AE1E00DE8967 /* Frameworks */,
@@ -290,6 +307,9 @@
 				0A20D9132ED99630003EDE04 /* lastfm_no.cpp in Sources */,
 				0A0160342EEC43F100368C27 /* lastfm_scrobbler.cpp in Sources */,
 				0A59AAD02EEA2310000F0EFE /* debug.cpp in Sources */,
+				0A37EB4730C5F83F00E398C2 /* scrobbling.cpp in Sources */,
+				0A37EB4830C5F83F00E398C2 /* listenbrainz_client.cpp in Sources */,
+				0A37EB4930C5F83F00E398C2 /* listenbrainz.cpp in Sources */,
 				0A0160312EEC40BF00368C27 /* lastfm_authenticator.cpp in Sources */,
 				0A56BB642EEE5B260030E535 /* lastfm_util.cpp in Sources */,
 				0A0160372EEC45A000368C27 /* lastfm_queue.cpp in Sources */,
@@ -309,11 +329,11 @@
 		0F1FDDAF2AA0AD9B00DE8967 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
 				ARCHS = (
 					arm64,
 					x86_64,
 				);
-				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "c++20";
@@ -383,11 +403,11 @@
 		0F1FDDB02AA0AD9B00DE8967 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
 				ARCHS = (
 					arm64,
 					x86_64,
 				);
-				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "c++20";
@@ -440,8 +460,8 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 11.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
-				ONLY_ACTIVE_ARCH = NO;
 				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = NO;
 				SDKROOT = macosx;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SYSTEM_HEADER_SEARCH_PATHS = "";
@@ -481,7 +501,7 @@
 				"LIBRARY_SEARCH_PATHS[arch=*]" = "$(PROJECT_DIR)/../lib";
 				LLVM_LTO = NO;
 				MACOSX_DEPLOYMENT_TARGET = 11.0;
-				MARKETING_VERSION = 2.0.1;
+				MARKETING_VERSION = 2.5.0;
 				ONLY_ACTIVE_ARCH = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.foobar2000.foo-scrobbler-mac";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -524,7 +544,7 @@
 				"LIBRARY_SEARCH_PATHS[arch=*]" = "$(PROJECT_DIR)/../lib";
 				LLVM_LTO = YES_THIN;
 				MACOSX_DEPLOYMENT_TARGET = 11.0;
-				MARKETING_VERSION = 2.0.1;
+				MARKETING_VERSION = 2.5.0;
 				ONLY_ACTIVE_ARCH = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.foobar2000.foo-scrobbler-mac";
 				PRODUCT_NAME = "$(TARGET_NAME)";

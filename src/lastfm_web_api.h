@@ -11,22 +11,7 @@
 #include <string>
 #include <vector>
 
-#include "lastfm_scrobble_result.h"
-#include "lastfm_track_info.h"
-
-struct LastfmScrobbleRequest
-{
-    LastfmTrackInfo track;
-    double playbackSeconds = 0.0;
-    std::time_t startTimestamp = 0;
-};
-
-struct LastfmTrackOutcome
-{
-    bool accepted = true;
-    int ignoredCode = 0;
-    std::string ignoredText;
-};
+#include "lastfm_scrobble_api.h"
 
 class LastfmWebApi
 {
