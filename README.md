@@ -4,14 +4,14 @@
 </p>
 
 ### Foo Scrobbler for Mac
-#### Version: 2.0.3 — foo_scrobbler_mac — Released under MIT License
+#### Version: 2.5.0 — foo_scrobbler_mac — Released under MIT License
 #### © 2025-2026 by Konstantinos Kyriakopoulos
 
 #### See the detailed [Installation Guide](https://github.com/zfoxer/foo_scrobbler_mac/wiki/Installation) and [Last.fm Authentication Guide](https://github.com/zfoxer/foo_scrobbler_mac/wiki/Authentication).
 
-Foo Scrobbler (foo_scrobbler_mac) is a native Last.fm scrobbling plugin for foobar2000 on macOS. Submits tracks based on precise playback rules, caches scrobbles when offline, and operates silently after one-time authentication. Built using the official foobar plugin API, it focuses on reliability, low overhead, and correct metadata handling. Fully open-source under MIT Licence.
+Foo Scrobbler (foo_scrobbler_mac) is a native Last.fm & ListenBrainz scrobbling plugin for foobar2000 on macOS. Submits tracks based on precise playback rules, caches scrobbles when offline, and operates silently after one-time authentication. Built using the official foobar plugin API, it focuses on reliability, low overhead, and correct metadata handling. Fully open-source under MIT Licence.
 
-Supports macOS 11.0+ on both Intel and ARM.  
+Supports macOS 11+ on both Intel and ARM.  
 
 This is the GitHub site of the [macOS version](https://github.com/zfoxer/foo_scrobbler_mac).  
 For the native Windows version of Foo Scrobbler [see here](https://github.com/zfoxer/foo_scrobbler_win).  
@@ -61,7 +61,7 @@ For the port of Foo Scrobbler to the **fooyin** player [see here](https://github
 
 Install **foo_scrobbler_mac.fb2k-component** from within foobar2000 by pointing to it (that is, add via '+') from the components section.  
 
-Authentication requires only an active Last.fm account. Users grant access once through the Last.fm website with their account, after which Foo Scrobbler runs quietly in the background and submits track information automatically. If authentication is cleared from Settings pane, the same user —or a different one— must grant access again through browser redirection to the Last.fm website. Options are located in Preferences → Tools → Foo Scrobbler.
+Authentication requires only an active Last.fm or ListenBrainz account. Users grant access once through the Last.fm website (or via token for ListenBrainz) with their account, after which Foo Scrobbler runs quietly in the background and submits track information automatically. If authentication is cleared from Settings pane, the same user —or a different one— must grant access again through browser redirection to the Last.fm website. Options are located in Preferences → Tools → Foo Scrobbler.
 
 If you prefer to compile the plugin yourself, see the [Compilation Guide](https://github.com/zfoxer/foo_scrobbler_mac/wiki/Compilation).
 
@@ -72,6 +72,12 @@ If you prefer to compile the plugin yourself, see the [Compilation Guide](https:
 <summary><strong>Expand</strong></summary>
 
 <pre>
+2.5.0    2026-12-06
+Add Last.fm stats support via the Playback menu -> Scrobbling -> Last.fm Statistics.
+Add ListenBrainz scrobbling support.
+Add handling of the new Last.fm error code 33 for methods with Pro requirement as temporary.
+Treat 10 & 26 Last.fm error codes of API key rejection as temporary.
+
 2.0.3    2026-11-12
 Debounce NP dispatch when rapidly traversing tracks.
 Move the authentication flow launch to the Settings pane.
