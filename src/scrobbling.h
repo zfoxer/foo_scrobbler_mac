@@ -10,12 +10,12 @@
 #include <cstdint>
 #include <ctime>
 
-#include "lastfm_track_info.h"
+#include "track_info.h"
 
 bool scrobblingAnyAuthenticated();
-bool scrobblingOnNowPlaying(const LastfmTrackInfo& track);
-bool scrobblingSendNowPlayingOnly(const LastfmTrackInfo& track);
+bool scrobblingOnNowPlaying(const TrackInfo& track);
+bool scrobblingSendNowPlayingOnly(const TrackInfo& track);
 void scrobblingRemoveNowPlaying();
-std::uint64_t scrobblingQueue(const LastfmTrackInfo& track, double playbackSeconds, std::time_t startWallclock);
-void scrobblingRefreshPending(std::uint64_t id, const LastfmTrackInfo& track);
+std::uint64_t scrobblingQueue(const TrackInfo& track, double playbackSeconds, std::time_t startWallclock);
+void scrobblingRefreshPending(std::uint64_t id, const TrackInfo& track);
 void scrobblingRetry();

@@ -1,5 +1,5 @@
 //
-//  lastfm_worker.h
+//  scrobble_worker.h
 //  foo_scrobbler_mac
 //
 //  (c) 2025-2026 by Konstantinos Kyriakopoulos
@@ -20,13 +20,13 @@
 
 #include <foobar2000/SDK/foobar2000.h>
 
-#include "lastfm_scrobble_api.h"
-#include "lastfm_queue.h"
-#include "lastfm_track_info.h"
+#include "scrobble_api.h"
+#include "scrobble_queue.h"
+#include "track_info.h"
 
-// Single-worker actor: all Last.fm side-effects (network + draining) run on one dedicated thread.
+// Single-worker actor: all side-effects of one service (network + draining) run on one dedicated thread.
 // Callers only post commands; no detached threads in the worker.
-class LastfmWorker
+class ScrobbleWorker
 {
   public:
     static const int COOLDOWN_LIMIT = 50;
@@ -53,19 +53,19 @@ class LastfmWorker
         }
     };
 
-    explicit LastfmWorker(IScrobbleApi& client, LastfmQueue& queue, Config cfg = Config(),
-                          std::function<void()> onInvalidSession = {});
-    ~LastfmWorker();
+    explicit ScrobbleWorker(IScrobbleApi& client, ScrobbleQueue& queue, Config cfg = Config(),
+                            std::function<void()> onInvalidSession = {});
+    ~ScrobbleWorker();
 
-    LastfmWorker(const LastfmWorker&) = delete;
-    LastfmWorker& operator=(const LastfmWorker&) = delete;
+    ScrobbleWorker(const ScrobbleWorker&) = delete;
+    ScrobbleWorker& operator=(const ScrobbleWorker&) = delete;
 
     // Lifecycle
     bool start();
     void stop(); // idempotent, joins worker thread
 
     // Thread-safe entry points
-    void postNowPlaying(const LastfmTrackInfo& track);
+    void postNowPlaying(const TrackInfo& track);
     void postDrain();
     void postDrainAfter(std::chrono::milliseconds delay);
     void postAuthRecovered();
@@ -98,7 +98,7 @@ class LastfmWorker
 
     std::atomic<bool> shuttingDown_{false};
     IScrobbleApi& client_;
-    LastfmQueue& queue_;
+    ScrobbleQueue& queue_;
     Config cfg_;
     std::function<void()> onInvalidSession_;
 
@@ -107,7 +107,7 @@ class LastfmWorker
     std::deque<Command> cmds_;
 
     // Coalesced NowPlaying state (latest wins)
-    std::optional<LastfmTrackInfo> pendingNowPlaying_;
+    std::optional<TrackInfo> pendingNowPlaying_;
     Clock::time_point pendingNowPlayingSince_{};
 
     // Drain pacing & auth gate

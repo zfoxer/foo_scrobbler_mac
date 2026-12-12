@@ -14,7 +14,6 @@
 struct LastfmAuthState
 {
     bool isAuthenticated = false;
-    bool isSuspended = false;
     std::string username;   // Last.fm username
     std::string sessionKey; // 'sk' from Last.fm
 };
@@ -26,12 +25,9 @@ LastfmAuthState lastfmGetAuthState();
 void lastfmSetAuthState(const LastfmAuthState& state);
 
 bool lastfmIsAuthenticated();
-bool lastfmIsSuspended();
 
 // Mutators
 void lastfmClearAuthentication();
-void lastfmClearSuspension();
-void lastfmSuspendCurrentUser();
 
 // Queue ownership (prevents cross-account submission)
 pfc::string8 lastfmGetQueueOwnerUsername();

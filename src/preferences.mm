@@ -1,5 +1,5 @@
 //
-//  lastfm_preferences.mm
+//  preferences.mm
 //  foo_scrobbler_mac
 //
 //  (c) 2025-2026 by Konstantinos Kyriakopoulos
@@ -9,7 +9,7 @@
 
 #include "debug.h"
 #include "lastfm_core.h"
-#include "lastfm_settings.h"
+#include "settings.h"
 #include "lastfm_state.h"
 #include "listenbrainz.h"
 
@@ -19,7 +19,7 @@
 
 namespace
 {
-static const GUID GUID_LASTFM_PREFERENCES_PAGE = {
+static const GUID GUID_PREFERENCES_PAGE = {
     0x7ef08a13, 0xe096, 0x4ef2, {0xa1, 0x4b, 0xec, 0x7c, 0xd0, 0xd6, 0x46, 0x35}};
 
 static NSString* nsString(const std::string& value)
@@ -141,15 +141,15 @@ struct TextFieldSetting
 };
 
 static const TextFieldSetting kTextFields[] = {
-    {TextFieldArtistTf, @"Artist:", lastfm::settings::artistTitleFormat, lastfm::settings::setArtistTitleFormat},
-    {TextFieldAlbumArtistTf, @"Album artist:", lastfm::settings::albumArtistTitleFormat, lastfm::settings::setAlbumArtistTitleFormat},
-    {TextFieldTitleTf, @"Title:", lastfm::settings::titleTitleFormat, lastfm::settings::setTitleTitleFormat},
-    {TextFieldAlbumTf, @"Album:", lastfm::settings::albumTitleFormat, lastfm::settings::setAlbumTitleFormat},
-    {TextFieldMbidTf, @"MusicBrainz track ID:", lastfm::settings::mbidTitleFormat, lastfm::settings::setMbidTitleFormat},
-    {TextFieldExcludeArtists, @"Artists:", lastfm::settings::excludedArtistsPatternList, lastfm::settings::setExcludedArtistsPatternList},
-    {TextFieldExcludeTitles, @"Titles:", lastfm::settings::excludedTitlesPatternList, lastfm::settings::setExcludedTitlesPatternList},
-    {TextFieldExcludeAlbums, @"Albums:", lastfm::settings::excludedAlbumsPatternList, lastfm::settings::setExcludedAlbumsPatternList},
-    {TextFieldExcludeTf, @"Title Formatting:", lastfm::settings::excludedTitleFormatExpression, lastfm::settings::setExcludedTitleFormatExpression},
+    {TextFieldArtistTf, @"Artist:", foo_scrobbler::settings::artistTitleFormat, foo_scrobbler::settings::setArtistTitleFormat},
+    {TextFieldAlbumArtistTf, @"Album artist:", foo_scrobbler::settings::albumArtistTitleFormat, foo_scrobbler::settings::setAlbumArtistTitleFormat},
+    {TextFieldTitleTf, @"Title:", foo_scrobbler::settings::titleTitleFormat, foo_scrobbler::settings::setTitleTitleFormat},
+    {TextFieldAlbumTf, @"Album:", foo_scrobbler::settings::albumTitleFormat, foo_scrobbler::settings::setAlbumTitleFormat},
+    {TextFieldMbidTf, @"MusicBrainz track ID:", foo_scrobbler::settings::mbidTitleFormat, foo_scrobbler::settings::setMbidTitleFormat},
+    {TextFieldExcludeArtists, @"Artists:", foo_scrobbler::settings::excludedArtistsPatternList, foo_scrobbler::settings::setExcludedArtistsPatternList},
+    {TextFieldExcludeTitles, @"Titles:", foo_scrobbler::settings::excludedTitlesPatternList, foo_scrobbler::settings::setExcludedTitlesPatternList},
+    {TextFieldExcludeAlbums, @"Albums:", foo_scrobbler::settings::excludedAlbumsPatternList, foo_scrobbler::settings::setExcludedAlbumsPatternList},
+    {TextFieldExcludeTf, @"Title Formatting:", foo_scrobbler::settings::excludedTitleFormatExpression, foo_scrobbler::settings::setExcludedTitleFormatExpression},
 };
 
 struct ExclusionTemplate
@@ -163,14 +163,14 @@ struct ExclusionTemplate
 };
 
 static const ExclusionTemplate kTemplates[] = {
-    {ExclusionTemplateGenre, @"Genre is:", "%Genre%", false, lastfm::settings::excludedGenreTemplateValueList,
-     lastfm::settings::setExcludedGenreTemplateValueList},
+    {ExclusionTemplateGenre, @"Genre is:", "%Genre%", false, foo_scrobbler::settings::excludedGenreTemplateValueList,
+     foo_scrobbler::settings::setExcludedGenreTemplateValueList},
     {ExclusionTemplateMediaKind, @"Media kind is:", "%Media Kind%", false,
-     lastfm::settings::excludedMediaKindTemplateValueList, lastfm::settings::setExcludedMediaKindTemplateValueList},
-    {ExclusionTemplatePath, @"Path contains:", "$if2(%Path%,) $if2(%FOO_SCROBBLER_PATH%,)", true, lastfm::settings::excludedPathTemplateValueList,
-     lastfm::settings::setExcludedPathTemplateValueList},
+     foo_scrobbler::settings::excludedMediaKindTemplateValueList, foo_scrobbler::settings::setExcludedMediaKindTemplateValueList},
+    {ExclusionTemplatePath, @"Path contains:", "$if2(%Path%,) $if2(%FOO_SCROBBLER_PATH%,)", true, foo_scrobbler::settings::excludedPathTemplateValueList,
+     foo_scrobbler::settings::setExcludedPathTemplateValueList},
     {ExclusionTemplateComment, @"Comment contains:", "%Comment%", true,
-     lastfm::settings::excludedCommentTemplateValueList, lastfm::settings::setExcludedCommentTemplateValueList},
+     foo_scrobbler::settings::excludedCommentTemplateValueList, foo_scrobbler::settings::setExcludedCommentTemplateValueList},
 };
 
 static const ExclusionTemplate* findTemplate(NSInteger tag)
@@ -282,39 +282,41 @@ static std::string appendTemplateExpr(std::string text, const std::string& expr)
     return text;
 }
 
-static NSString* authFlowStatusText(Authenticator::FlowStatus status)
+static NSString* authFlowStatusText(LastfmAuthenticator::FlowStatus status)
 {
     switch (status)
     {
-    case Authenticator::FlowStatus::Starting:
+    case LastfmAuthenticator::FlowStatus::Starting:
         return @"Contacting Last.fm...";
-    case Authenticator::FlowStatus::WaitingForBrowser:
+    case LastfmAuthenticator::FlowStatus::WaitingForBrowser:
         return @"Allow access in the browser, then complete authentication.";
-    case Authenticator::FlowStatus::Completing:
+    case LastfmAuthenticator::FlowStatus::Completing:
         return @"Completing authentication...";
-    case Authenticator::FlowStatus::StartFailed:
+    case LastfmAuthenticator::FlowStatus::StartFailed:
         return @"Failed to start authentication. Please try again.";
-    case Authenticator::FlowStatus::NotGranted:
+    case LastfmAuthenticator::FlowStatus::NotGranted:
         return @"Not authorized yet. Allow access in the browser.";
-    case Authenticator::FlowStatus::Expired:
+    case LastfmAuthenticator::FlowStatus::Expired:
         return @"Request expired. Allow access in the new browser page.";
-    case Authenticator::FlowStatus::CompletionFailed:
+    case LastfmAuthenticator::FlowStatus::CompletionFailed:
         return @"Could not complete authentication. Please try again.";
-    case Authenticator::FlowStatus::Failed:
+    case LastfmAuthenticator::FlowStatus::Failed:
         return @"Authentication failed. Please try again.";
-    case Authenticator::FlowStatus::Cleared:
+    case LastfmAuthenticator::FlowStatus::Cleared:
         return @"Authentication cleared. Pending scrobbles are kept.";
-    case Authenticator::FlowStatus::Idle:
+    case LastfmAuthenticator::FlowStatus::Idle:
         break;
     }
     return @"User not authenticated.";
 }
 
-static bool authFlowAwaitsCompletion(Authenticator::FlowStatus status)
+static bool authFlowAwaitsCompletion(LastfmAuthenticator::FlowStatus status)
 {
-    return status == Authenticator::FlowStatus::WaitingForBrowser || status == Authenticator::FlowStatus::NotGranted ||
-           status == Authenticator::FlowStatus::Expired || status == Authenticator::FlowStatus::CompletionFailed ||
-           status == Authenticator::FlowStatus::Completing;
+    return status == LastfmAuthenticator::FlowStatus::WaitingForBrowser ||
+           status == LastfmAuthenticator::FlowStatus::NotGranted ||
+           status == LastfmAuthenticator::FlowStatus::Expired ||
+           status == LastfmAuthenticator::FlowStatus::CompletionFailed ||
+           status == LastfmAuthenticator::FlowStatus::Completing;
 }
 
 static NSString* listenbrainzFlowStatusText(ListenBrainzFlow flow)
@@ -344,7 +346,7 @@ static NSString* authenticatedStatusText(const std::string& user, std::size_t pe
 }
 } // namespace
 
-@interface LastfmPreferencesController : NSViewController <NSTextFieldDelegate>
+@interface FooScrobblerPreferencesController : NSViewController <NSTextFieldDelegate>
 @property(nonatomic, strong) NSPopUpButton* consolePopup;
 @property(nonatomic, strong) NSButton* authButton;
 @property(nonatomic, strong) NSTextField* authStatusLabel;
@@ -363,7 +365,7 @@ static NSString* authenticatedStatusText(const std::string& user, std::size_t pe
 @property(nonatomic, strong) NSMutableDictionary<NSNumber*, NSTextField*>* templateFields;
 @end
 
-@implementation LastfmPreferencesController
+@implementation FooScrobblerPreferencesController
 
 - (void)loadView
 {
@@ -381,7 +383,7 @@ static NSString* authenticatedStatusText(const std::string& user, std::size_t pe
 
     [self loadSettings];
 
-    __weak LastfmPreferencesController* weakSelf = self;
+    __weak FooScrobblerPreferencesController* weakSelf = self;
     self.authStatusTimer = [NSTimer timerWithTimeInterval:1.0
                                                   repeats:YES
                                                     block:^(NSTimer*)
@@ -609,7 +611,7 @@ static NSString* authenticatedStatusText(const std::string& user, std::size_t pe
         enabled = false;
 
     excludeTfField.stringValue = nsString(tf);
-    lastfm::settings::setExcludedTitleFormatExpression(tf);
+    foo_scrobbler::settings::setExcludedTitleFormatExpression(tf);
     self.templateCheckboxes[@(t.tag)].state = enabled ? NSControlStateValueOn : NSControlStateValueOff;
 }
 
@@ -636,9 +638,9 @@ static NSString* authenticatedStatusText(const std::string& user, std::size_t pe
 
 - (void)refreshAuthStatus
 {
-    const Authenticator& authenticator = LastfmCore::instance().authenticator();
+    const LastfmAuthenticator& authenticator = LastfmCore::instance().authenticator();
     const LastfmAuthState state = lastfmGetAuthState();
-    const Authenticator::FlowStatus flow = authenticator.flowStatus();
+    const LastfmAuthenticator::FlowStatus flow = authenticator.flowStatus();
     self.authStatusLabel.stringValue =
         state.isAuthenticated
             ? authenticatedStatusText(state.username, LastfmCore::instance().scrobbler().pendingCount())
@@ -676,19 +678,19 @@ static NSString* authenticatedStatusText(const std::string& user, std::size_t pe
 
 - (void)loadSettings
 {
-    [self.consolePopup selectItemAtIndex:lastfm::settings::consoleLevel()];
+    [self.consolePopup selectItemAtIndex:foo_scrobbler::settings::consoleLevel()];
     self.showPlaybackMenuCheckbox.state =
-        lastfm::settings::showPlaybackMenu() ? NSControlStateValueOn : NSControlStateValueOff;
+        foo_scrobbler::settings::showPlaybackMenu() ? NSControlStateValueOn : NSControlStateValueOff;
     [self refreshAuthStatus];
 
     self.disableNowPlayingCheckbox.state =
-        lastfm::settings::disableNowPlaying() ? NSControlStateValueOn : NSControlStateValueOff;
+        foo_scrobbler::settings::disableNowPlaying() ? NSControlStateValueOn : NSControlStateValueOff;
     self.onlyLibraryCheckbox.state =
-        lastfm::settings::onlyScrobbleFromMediaLibrary() ? NSControlStateValueOn : NSControlStateValueOff;
-    [self.dynamicPopup selectItemAtIndex:lastfm::settings::configuredDynamicSourcesMode()];
+        foo_scrobbler::settings::onlyScrobbleFromMediaLibrary() ? NSControlStateValueOn : NSControlStateValueOff;
+    [self.dynamicPopup selectItemAtIndex:foo_scrobbler::settings::configuredDynamicSourcesMode()];
     [self refreshDynamicSourcesEnabledState];
     self.treatVariousArtistsCheckbox.state =
-        lastfm::settings::treatVariousArtistsAsEmpty() ? NSControlStateValueOn : NSControlStateValueOff;
+        foo_scrobbler::settings::treatVariousArtistsAsEmpty() ? NSControlStateValueOn : NSControlStateValueOff;
 
     [self loadTextFields];
 
@@ -698,18 +700,18 @@ static NSString* authenticatedStatusText(const std::string& user, std::size_t pe
 - (IBAction)onConsolePopup:(id)sender
 {
     const int choice = static_cast<int>(self.consolePopup.indexOfSelectedItem);
-    lastfm::settings::setConsoleLevel(choice);
-    lastfmSetLogLevelFromConsoleChoice(choice);
+    foo_scrobbler::settings::setConsoleLevel(choice);
+    setLogLevelFromConsoleChoice(choice);
 }
 
 - (IBAction)onShowPlaybackMenu:(id)sender
 {
-    lastfm::settings::setShowPlaybackMenu(self.showPlaybackMenuCheckbox.state == NSControlStateValueOn);
+    foo_scrobbler::settings::setShowPlaybackMenu(self.showPlaybackMenuCheckbox.state == NSControlStateValueOn);
 }
 
 - (IBAction)onAuthButton:(id)sender
 {
-    Authenticator& authenticator = LastfmCore::instance().authenticator();
+    LastfmAuthenticator& authenticator = LastfmCore::instance().authenticator();
     if (lastfmIsAuthenticated())
         authenticator.clearAuthentication();
     else
@@ -730,23 +732,24 @@ static NSString* authenticatedStatusText(const std::string& user, std::size_t pe
 
 - (IBAction)onDisableNowPlaying:(id)sender
 {
-    lastfm::settings::setDisableNowPlaying(self.disableNowPlayingCheckbox.state == NSControlStateValueOn);
+    foo_scrobbler::settings::setDisableNowPlaying(self.disableNowPlayingCheckbox.state == NSControlStateValueOn);
 }
 
 - (IBAction)onOnlyLibrary:(id)sender
 {
-    lastfm::settings::setOnlyScrobbleFromMediaLibrary(self.onlyLibraryCheckbox.state == NSControlStateValueOn);
+    foo_scrobbler::settings::setOnlyScrobbleFromMediaLibrary(self.onlyLibraryCheckbox.state == NSControlStateValueOn);
     [self refreshDynamicSourcesEnabledState];
 }
 
 - (IBAction)onDynamicPopup:(id)sender
 {
-    lastfm::settings::setDynamicSourcesMode(static_cast<int>(self.dynamicPopup.indexOfSelectedItem));
+    foo_scrobbler::settings::setDynamicSourcesMode(static_cast<int>(self.dynamicPopup.indexOfSelectedItem));
 }
 
 - (IBAction)onTreatVariousArtists:(id)sender
 {
-    lastfm::settings::setTreatVariousArtistsAsEmpty(self.treatVariousArtistsCheckbox.state == NSControlStateValueOn);
+    foo_scrobbler::settings::setTreatVariousArtistsAsEmpty(self.treatVariousArtistsCheckbox.state ==
+                                                           NSControlStateValueOn);
 }
 
 - (IBAction)onTextField:(id)sender
@@ -814,12 +817,12 @@ static NSString* authenticatedStatusText(const std::string& user, std::size_t pe
 
 namespace
 {
-class lastfm_preferences_page : public preferences_page_v2
+class foo_scrobbler_preferences_page : public preferences_page_v2
 {
   public:
     service_ptr instantiate() override
     {
-        return fb2k::wrapNSObject([LastfmPreferencesController new]);
+        return fb2k::wrapNSObject([FooScrobblerPreferencesController new]);
     }
 
     const char* get_name() override
@@ -829,7 +832,7 @@ class lastfm_preferences_page : public preferences_page_v2
 
     GUID get_guid() override
     {
-        return GUID_LASTFM_PREFERENCES_PAGE;
+        return GUID_PREFERENCES_PAGE;
     }
 
     GUID get_parent_guid() override
@@ -839,5 +842,5 @@ class lastfm_preferences_page : public preferences_page_v2
 
 };
 
-FB2K_SERVICE_FACTORY(lastfm_preferences_page);
+FB2K_SERVICE_FACTORY(foo_scrobbler_preferences_page);
 } // namespace

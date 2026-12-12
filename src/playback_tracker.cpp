@@ -1,15 +1,14 @@
 //
-//  lastfm_tracker.cpp
+//  playback_tracker.cpp
 //  foo_scrobbler_mac
 //
 //  (c) 2025-2026 by Konstantinos Kyriakopoulos
 //
 
-#include "lastfm_exclusion_filters.h"
-#include "lastfm_tracker.h"
-#include "lastfm_settings.h"
-#include "lastfm_state.h"
-#include "lastfm_util.h"
+#include "exclusion_filters.h"
+#include "playback_tracker.h"
+#include "settings.h"
+#include "util.h"
 #include "scrobbling.h"
 #include "debug.h"
 
@@ -26,7 +25,7 @@ static std::string evalTitleFormat(const metadb_handle_ptr& track, const service
 
     pfc::string8 out;
     track->format_title(nullptr, out, script, nullptr);
-    return lastfm::util::cleanTagValue(out.c_str());
+    return foo_scrobbler::util::cleanTagValue(out.c_str());
 }
 
 static bool trackIsNetworkStream(const metadb_handle_ptr& track)
@@ -34,18 +33,18 @@ static bool trackIsNetworkStream(const metadb_handle_ptr& track)
     if (!track.is_valid())
         return false;
 
-    return lastfm::util::isNetworkStreamPath(track->get_path());
+    return foo_scrobbler::util::isNetworkStreamPath(track->get_path());
 }
 
 static void applyVariousArtistsRule(std::string& albumArtist)
 {
-    if (!lastfm::settings::treatVariousArtistsAsEmpty())
+    if (!foo_scrobbler::settings::treatVariousArtistsAsEmpty())
         return;
 
     if (albumArtist.empty())
         return;
 
-    if (lastfm::util::isVariousArtistsValue(albumArtist))
+    if (foo_scrobbler::util::isVariousArtistsValue(albumArtist))
         albumArtist.clear();
 }
 
@@ -60,22 +59,22 @@ static bool isTrackInMediaLibrary(const metadb_handle_ptr& track)
 
 static int dynamicSourcesMode()
 {
-    const bool libraryOnly = lastfm::settings::onlyScrobbleFromMediaLibrary();
-    const int configuredMode = lastfm::settings::configuredDynamicSourcesMode();
+    const bool libraryOnly = foo_scrobbler::settings::onlyScrobbleFromMediaLibrary();
+    const int configuredMode = foo_scrobbler::settings::configuredDynamicSourcesMode();
 
-    if (libraryOnly && configuredMode != lastfm::settings::DynamicSourcesNone)
+    if (libraryOnly && configuredMode != foo_scrobbler::settings::DynamicSourcesNone)
     {
         static std::atomic<bool> logged{false};
         if (!logged.exchange(true))
-            LFM_DEBUG("Dynamic sources: overridden to 'No dynamic sources' because Only-from-library is enabled.");
+            FS_DEBUG("Dynamic sources: overridden to 'No dynamic sources' because Only-from-library is enabled.");
     }
 
-    return libraryOnly ? lastfm::settings::DynamicSourcesNone : configuredMode;
+    return libraryOnly ? foo_scrobbler::settings::DynamicSourcesNone : configuredMode;
 }
 
 } // namespace
 
-void LastfmTracker::recompileTfIfNeeded()
+void PlaybackTracker::recompileTfIfNeeded()
 {
     static_api_ptr_t<titleformat_compiler> compiler;
 
@@ -91,17 +90,17 @@ void LastfmTracker::recompileTfIfNeeded()
             compiler->compile_safe(script, expr.c_str());
     };
 
-    compileIfChanged(lastfm::settings::artistTitleFormat(), cachedArtistTfExpr_, artistTf_);
-    compileIfChanged(lastfm::settings::albumArtistTitleFormat(), cachedAlbumArtistTfExpr_, albumArtistTf_);
-    compileIfChanged(lastfm::settings::titleTitleFormat(), cachedTitleTfExpr_, titleTf_);
-    compileIfChanged(lastfm::settings::albumTitleFormat(), cachedAlbumTfExpr_, albumTf_);
-    compileIfChanged(lastfm::settings::mbidTitleFormat(), cachedMbidTfExpr_, mbidTf_);
+    compileIfChanged(foo_scrobbler::settings::artistTitleFormat(), cachedArtistTfExpr_, artistTf_);
+    compileIfChanged(foo_scrobbler::settings::albumArtistTitleFormat(), cachedAlbumArtistTfExpr_, albumArtistTf_);
+    compileIfChanged(foo_scrobbler::settings::titleTitleFormat(), cachedTitleTfExpr_, titleTf_);
+    compileIfChanged(foo_scrobbler::settings::albumTitleFormat(), cachedAlbumTfExpr_, albumTf_);
+    compileIfChanged(foo_scrobbler::settings::mbidTitleFormat(), cachedMbidTfExpr_, mbidTf_);
 
     if (!fallbackArtistTf_.is_valid())
         compiler->compile_safe(fallbackArtistTf_, "[%Artist%]");
 }
 
-void LastfmTracker::fillTrackInfoFromTf(const metadb_handle_ptr& track, LastfmTrackInfo& out)
+void PlaybackTracker::fillTrackInfoFromTf(const metadb_handle_ptr& track, TrackInfo& out)
 {
     recompileTfIfNeeded();
 
@@ -113,8 +112,8 @@ void LastfmTracker::fillTrackInfoFromTf(const metadb_handle_ptr& track, LastfmTr
 
     applyVariousArtistsRule(out.albumArtist);
 
-    if (lastfm::settings::treatVariousArtistsAsEmpty() && lastfm::util::isVariousArtistsValue(out.artist) &&
-        out.albumArtist.empty())
+    if (foo_scrobbler::settings::treatVariousArtistsAsEmpty() &&
+        foo_scrobbler::util::isVariousArtistsValue(out.artist) && out.albumArtist.empty())
     {
         std::string fallbackArtist = evalTitleFormat(track, fallbackArtistTf_);
         if (!fallbackArtist.empty())
@@ -122,14 +121,14 @@ void LastfmTracker::fillTrackInfoFromTf(const metadb_handle_ptr& track, LastfmTr
     }
 }
 
-unsigned LastfmTracker::get_flags()
+unsigned PlaybackTracker::get_flags()
 {
     return flag_on_playback_new_track | flag_on_playback_stop | flag_on_playback_time | flag_on_playback_seek |
            flag_on_playback_pause | flag_on_playback_edited | flag_on_playback_dynamic_info |
            flag_on_playback_dynamic_info_track;
 }
 
-void LastfmTracker::resetState()
+void PlaybackTracker::resetState()
 {
     isPlaying = false;
     playbackTime = 0.0;
@@ -141,24 +140,24 @@ void LastfmTracker::resetState()
 
     resetLocalChannelState();
     rules.reset(0.0);
-    current = LastfmTrackInfo{};
+    current = TrackInfo{};
     currentHandle.release();
     startWallclock = 0;
 
     resetDynamicChannelState();
 }
 
-void LastfmTracker::resetLocalChannelState()
+void PlaybackTracker::resetLocalChannelState()
 {
     local = LocalChannelState{};
 }
 
-void LastfmTracker::resetDynamicChannelState()
+void PlaybackTracker::resetDynamicChannelState()
 {
     dynamic = DynamicChannelState{};
 }
 
-void LastfmTracker::updateListeningClock(ListenClock& clock, double time, bool blocked)
+void PlaybackTracker::updateListeningClock(ListenClock& clock, double time, bool blocked)
 {
     if (blocked)
     {
@@ -175,13 +174,13 @@ void LastfmTracker::updateListeningClock(ListenClock& clock, double time, bool b
     }
 
     const double delta = time - clock.lastReportedTime;
-    if (delta > 0.0 && delta <= LastfmScrobbleConfig::DELTA)
+    if (delta > 0.0 && delta <= ScrobbleRulesConfig::DELTA)
         clock.effectiveSeconds += delta;
 
     clock.lastReportedTime = time;
 }
 
-bool LastfmTracker::refreshFooScrobblerTagAllows()
+bool PlaybackTracker::refreshFooScrobblerTagAllows()
 {
     if (channel == PlaybackChannel::DynamicStream || !currentHandle.is_valid())
     {
@@ -196,18 +195,18 @@ bool LastfmTracker::refreshFooScrobblerTagAllows()
         return true;
     }
 
-    currentFooScrobblerTagAllows = lastfm::util::fooScrobblerTagAllowsSubmission(info);
+    currentFooScrobblerTagAllows = foo_scrobbler::util::fooScrobblerTagAllowsSubmission(info);
     return currentFooScrobblerTagAllows;
 }
 
-bool LastfmTracker::nowPlayingAllowed()
+bool PlaybackTracker::nowPlayingAllowed()
 {
     return isPlaying && !playbackPaused && nowPlayingEligible && currentFooScrobblerTagAllows &&
-           !current.artist.empty() && !current.title.empty() && scrobblingAnyAuthenticated() && !lastfmIsSuspended() &&
-           !lastfm::settings::disableNowPlaying();
+           !current.artist.empty() && !current.title.empty() && scrobblingAnyAuthenticated() && !scrobblingIsPaused() &&
+           !foo_scrobbler::settings::disableNowPlaying();
 }
 
-void LastfmTracker::reconcileNowPlaying(NowPlayingSync sync)
+void PlaybackTracker::reconcileNowPlaying(NowPlayingSync sync)
 {
     if (!nowPlayingAllowed())
     {
@@ -222,7 +221,7 @@ void LastfmTracker::reconcileNowPlaying(NowPlayingSync sync)
         sync == NowPlayingSync::TrackStart ? scrobblingOnNowPlaying(current) : scrobblingSendNowPlayingOnly(current);
 }
 
-void LastfmTracker::hideNowPlaying()
+void PlaybackTracker::hideNowPlaying()
 {
     if (!nowPlayingActive)
         return;
@@ -231,18 +230,18 @@ void LastfmTracker::hideNowPlaying()
     scrobblingRemoveNowPlaying();
 }
 
-bool LastfmTracker::trackIsExcluded(const LastfmTrackInfo& track, const file_info* externalInfo)
+bool PlaybackTracker::trackIsExcluded(const TrackInfo& track, const file_info* externalInfo)
 {
-    return lastfm::exclusion_filters::isExcludedByTextOrRegexFilters(track.artist, track.title, track.album) ||
-           lastfm::exclusion_filters::isExcludedByTitleFormattingFilter(currentHandle, track, externalInfo);
+    return foo_scrobbler::exclusion_filters::isExcludedByTextOrRegexFilters(track.artist, track.title, track.album) ||
+           foo_scrobbler::exclusion_filters::isExcludedByTitleFormattingFilter(currentHandle, track, externalInfo);
 }
 
-bool LastfmTracker::currentTrackIsExcluded(const file_info* externalInfo)
+bool PlaybackTracker::currentTrackIsExcluded(const file_info* externalInfo)
 {
     return trackIsExcluded(current, externalInfo);
 }
 
-void LastfmTracker::refreshCurrentFileMetadata(bool allowDispatch)
+void PlaybackTracker::refreshCurrentFileMetadata(bool allowDispatch)
 {
     if (!isPlaying || channel != PlaybackChannel::LocalFile || !currentHandle.is_valid())
         return;
@@ -251,9 +250,9 @@ void LastfmTracker::refreshCurrentFileMetadata(bool allowDispatch)
     if (!currentHandle->get_info(info))
         return;
 
-    currentFooScrobblerTagAllows = lastfm::util::fooScrobblerTagAllowsSubmission(info);
+    currentFooScrobblerTagAllows = foo_scrobbler::util::fooScrobblerTagAllowsSubmission(info);
 
-    LastfmTrackInfo refreshed = current;
+    TrackInfo refreshed = current;
     fillTrackInfoFromTf(currentHandle, refreshed);
 
     const bool changed = refreshed.artist != current.artist || refreshed.title != current.title ||
@@ -276,12 +275,13 @@ void LastfmTracker::refreshCurrentFileMetadata(bool allowDispatch)
         return;
 
     nowPlayingEligible =
-        !lastfm::exclusion_filters::isExcludedByTextOrRegexFilters(current.artist, current.title, current.album) &&
-        !lastfm::exclusion_filters::isExcludedByTitleFormattingFilter(currentHandle, current, &info);
+        !foo_scrobbler::exclusion_filters::isExcludedByTextOrRegexFilters(current.artist, current.title,
+                                                                          current.album) &&
+        !foo_scrobbler::exclusion_filters::isExcludedByTitleFormattingFilter(currentHandle, current, &info);
     if (!nowPlayingEligible)
         return;
 
-    if (!allowDispatch || lastfmIsSuspended() || !currentFooScrobblerTagAllows)
+    if (!allowDispatch || scrobblingIsPaused() || !currentFooScrobblerTagAllows)
         return;
 
     if (local.state == LocalScrobbleState::Submitted)
@@ -290,7 +290,7 @@ void LastfmTracker::refreshCurrentFileMetadata(bool allowDispatch)
     reconcileNowPlaying(NowPlayingSync::Resend);
 }
 
-void LastfmTracker::updateFromTrack(const metadb_handle_ptr& track)
+void PlaybackTracker::updateFromTrack(const metadb_handle_ptr& track)
 {
     currentHandle = track;
 
@@ -302,7 +302,7 @@ void LastfmTracker::updateFromTrack(const metadb_handle_ptr& track)
     }
 
     currentFooScrobblerTagAllows =
-        channel == PlaybackChannel::DynamicStream || lastfm::util::fooScrobblerTagAllowsSubmission(info);
+        channel == PlaybackChannel::DynamicStream || foo_scrobbler::util::fooScrobblerTagAllowsSubmission(info);
 
     fillTrackInfoFromTf(track, current);
 
@@ -310,11 +310,11 @@ void LastfmTracker::updateFromTrack(const metadb_handle_ptr& track)
     rules.reset(current.durationSeconds);
 }
 
-void LastfmTracker::on_playback_new_track(metadb_handle_ptr track)
+void PlaybackTracker::on_playback_new_track(metadb_handle_ptr track)
 {
     const bool newIsStream = trackIsNetworkStream(track);
-    LFM_DEBUG("Track path: " << (track->get_path() ? track->get_path() : "<null>")
-                             << " stream=" << (newIsStream ? "yes" : "no"));
+    FS_DEBUG("Track path: " << (track->get_path() ? track->get_path() : "<null>")
+                            << " stream=" << (newIsStream ? "yes" : "no"));
 
     // Natural boundary: submit previous track (if eligible) before switching state.
     rules.paused = false;
@@ -336,24 +336,24 @@ void LastfmTracker::on_playback_new_track(metadb_handle_ptr track)
     {
         if (channel == PlaybackChannel::DynamicStream)
         {
-            LFM_DEBUG("Stream: missing artist/title at start, waiting for dynamic metadata.");
+            FS_DEBUG("Stream: missing artist/title at start, waiting for dynamic metadata.");
             dynamic.segmentState = DynamicSegmentState::WaitingForMetadata;
             return;
         }
 
-        LFM_INFO("Missing track info, not submitting.");
+        FS_INFO("Missing track info, not submitting.");
         return;
     }
 
-    if (lastfm::settings::onlyScrobbleFromMediaLibrary() && !isTrackInMediaLibrary(track))
+    if (foo_scrobbler::settings::onlyScrobbleFromMediaLibrary() && !isTrackInMediaLibrary(track))
     {
-        LFM_DEBUG("Track deferred: not in Media Library.");
+        FS_DEBUG("Track deferred: not in Media Library.");
         return;
     }
 
     if (currentTrackIsExcluded())
     {
-        LFM_DEBUG("Track deferred: excluded by filters.");
+        FS_DEBUG("Track deferred: excluded by filters.");
         if (channel == PlaybackChannel::DynamicStream)
             dynamic.segmentState = DynamicSegmentState::WaitingForFilterRecovery;
         else
@@ -363,20 +363,20 @@ void LastfmTracker::on_playback_new_track(metadb_handle_ptr track)
 
     nowPlayingEligible = true;
 
-    if (lastfmIsSuspended() || !currentFooScrobblerTagAllows)
+    if (scrobblingIsPaused() || !currentFooScrobblerTagAllows)
         return;
 
-    LFM_DEBUG("Now playing: " << current.artist.c_str() << " - " << current.title.c_str());
+    FS_DEBUG("Now playing: " << current.artist.c_str() << " - " << current.title.c_str());
 
     reconcileNowPlaying(NowPlayingSync::TrackStart);
 }
 
-void LastfmTracker::on_playback_time(double time)
+void PlaybackTracker::on_playback_time(double time)
 {
     playbackTime = time;
 
     // currentFooScrobblerTagAllows is kept fresh at track start, on tag edits and right before submission.
-    const bool suspended = lastfmIsSuspended();
+    const bool suspended = scrobblingIsPaused();
 
     reconcileNowPlaying(NowPlayingSync::IfNeeded);
 
@@ -386,7 +386,7 @@ void LastfmTracker::on_playback_time(double time)
     {
         if (!fooScrobblerTagBlockLogged)
         {
-            LFM_DEBUG("Track ignored: FOO_SCROBBLER tag disabled.");
+            FS_DEBUG("Track ignored: FOO_SCROBBLER tag disabled.");
             fooScrobblerTagBlockLogged = true;
         }
     }
@@ -416,21 +416,21 @@ void LastfmTracker::on_playback_time(double time)
     submitLocalScrobbleIfNeeded(true);
 }
 
-void LastfmTracker::on_playback_seek(double)
+void PlaybackTracker::on_playback_seek(double)
 {
     // Re-baseline both clocks so seek distance is never counted as listened time.
     local.clock.haveLastReportedTime = false;
     dynamic.clock.haveLastReportedTime = false;
 }
 
-void LastfmTracker::on_playback_pause(bool paused)
+void PlaybackTracker::on_playback_pause(bool paused)
 {
     rules.paused = paused;
     playbackPaused = paused;
     reconcileNowPlaying(NowPlayingSync::IfNeeded);
 }
 
-void LastfmTracker::on_playback_stop(play_control::t_stop_reason reason)
+void PlaybackTracker::on_playback_stop(play_control::t_stop_reason reason)
 {
     // A pause at the boundary must not veto an already-eligible scrobble.
     rules.paused = false;
@@ -442,7 +442,7 @@ void LastfmTracker::on_playback_stop(play_control::t_stop_reason reason)
     resetState();
 }
 
-void LastfmTracker::submitLocalScrobbleIfNeeded(bool allowFilterRecovery)
+void PlaybackTracker::submitLocalScrobbleIfNeeded(bool allowFilterRecovery)
 {
     if (channel != PlaybackChannel::LocalFile)
         return;
@@ -457,14 +457,14 @@ void LastfmTracker::submitLocalScrobbleIfNeeded(bool allowFilterRecovery)
         return;
 
     // Policy: Only submit from Media Library
-    if (lastfm::settings::onlyScrobbleFromMediaLibrary() && currentHandle.is_valid())
+    if (foo_scrobbler::settings::onlyScrobbleFromMediaLibrary() && currentHandle.is_valid())
     {
         if (!isTrackInMediaLibrary(currentHandle))
             return;
     }
 
     const double duration = current.durationSeconds;
-    if (duration <= LastfmScrobbleConfig::MIN_TRACK_DURATION_SECONDS)
+    if (duration <= ScrobbleRulesConfig::MIN_TRACK_DURATION_SECONDS)
         return;
 
     const double threshold = rules.requiredPlaybackSeconds();
@@ -486,7 +486,7 @@ void LastfmTracker::submitLocalScrobbleIfNeeded(bool allowFilterRecovery)
     if (current.artist.empty() || current.title.empty())
     {
         if (local.state != LocalScrobbleState::WaitingForMetadata)
-            LFM_INFO("Scrobble blocked: Missing track info (artist/title). Will retry when tags update.");
+            FS_INFO("Scrobble blocked: Missing track info (artist/title). Will retry when tags update.");
         local.state = LocalScrobbleState::WaitingForMetadata;
         return;
     }
@@ -497,7 +497,7 @@ void LastfmTracker::submitLocalScrobbleIfNeeded(bool allowFilterRecovery)
     if (currentTrackIsExcluded())
     {
         if (local.state != LocalScrobbleState::BlockedByExclusionFilters)
-            LFM_DEBUG("Scrobble skipped: excluded by filters.");
+            FS_DEBUG("Scrobble skipped: excluded by filters.");
         local.state = LocalScrobbleState::BlockedByExclusionFilters;
         nowPlayingEligible = false;
         return;
@@ -510,7 +510,7 @@ void LastfmTracker::submitLocalScrobbleIfNeeded(bool allowFilterRecovery)
         local.state = LocalScrobbleState::Tracking;
 
     // Eligible, but suspended/tag-disabled -> remember and defer.
-    if (lastfmIsSuspended() || !currentFooScrobblerTagAllows)
+    if (scrobblingIsPaused() || !currentFooScrobblerTagAllows)
     {
         local.state = LocalScrobbleState::DeferredUntilBoundary;
         return;
@@ -524,7 +524,7 @@ void LastfmTracker::submitLocalScrobbleIfNeeded(bool allowFilterRecovery)
     local.queuedId = scrobblingQueue(current, playbackTime, startWallclock);
 }
 
-void LastfmTracker::handleDynamicStreamUpdate(const file_info& info)
+void PlaybackTracker::handleDynamicStreamUpdate(const file_info& info)
 {
     if (!isPlaying || !currentHandle.is_valid())
         return;
@@ -538,13 +538,13 @@ void LastfmTracker::handleDynamicStreamUpdate(const file_info& info)
         return;
 
     std::string newArtist, newTitle, newAlbum;
-    if (!lastfm::util::extractStreamArtistTitle(info, newArtist, newTitle, newAlbum))
+    if (!foo_scrobbler::util::extractStreamArtistTitle(info, newArtist, newTitle, newAlbum))
         return;
 
     // Generic filter: station branding etc.
-    if (lastfm::util::looksLikeStationTitle(newTitle))
+    if (foo_scrobbler::util::looksLikeStationTitle(newTitle))
     {
-        LFM_DEBUG("Stream dynamic ignored (looksLikeStationTitle): " << newTitle.c_str());
+        FS_DEBUG("Stream dynamic ignored (looksLikeStationTitle): " << newTitle.c_str());
         return;
     }
 
@@ -597,45 +597,45 @@ void LastfmTracker::handleDynamicStreamUpdate(const file_info& info)
     nowPlayingEligible = !currentTrackIsExcluded(&info);
     if (!nowPlayingEligible)
     {
-        LFM_DEBUG("Stream dynamic deferred: excluded by filters.");
+        FS_DEBUG("Stream dynamic deferred: excluded by filters.");
         dynamic.segmentState = DynamicSegmentState::WaitingForFilterRecovery;
         return;
     }
 
-    if (lastfmIsSuspended())
+    if (scrobblingIsPaused())
         return;
 
     // If we were waiting for dynamic metadata, this is the "start" of the stream track.
     if (wasWaitingForMetadata)
     {
-        if (lastfm::settings::disableNowPlaying())
+        if (foo_scrobbler::settings::disableNowPlaying())
         {
-            LFM_DEBUG("Dynamic NP suppressed (stream start): " << current.artist.c_str() << " - "
-                                                               << current.title.c_str());
+            FS_DEBUG("Dynamic NP suppressed (stream start): " << current.artist.c_str() << " - "
+                                                              << current.title.c_str());
         }
         else
         {
-            LFM_DEBUG("Submitting dynamic NP (stream start): " << current.artist.c_str() << " - "
-                                                               << current.title.c_str());
+            FS_DEBUG("Submitting dynamic NP (stream start): " << current.artist.c_str() << " - "
+                                                              << current.title.c_str());
             reconcileNowPlaying(NowPlayingSync::TrackStart);
         }
         return;
     }
 
     // Otherwise it's an update / track change.
-    if (lastfm::settings::disableNowPlaying())
+    if (foo_scrobbler::settings::disableNowPlaying())
     {
-        LFM_DEBUG("NP suppressed (dynamic): " << current.artist.c_str() << " - " << current.title.c_str());
+        FS_DEBUG("NP suppressed (dynamic): " << current.artist.c_str() << " - " << current.title.c_str());
     }
     else
     {
-        LFM_DEBUG("Submitting dynamic NP: " << current.artist.c_str() << " - " << current.title.c_str());
+        FS_DEBUG("Submitting dynamic NP: " << current.artist.c_str() << " - " << current.title.c_str());
         reconcileNowPlaying(NowPlayingSync::Resend);
     }
 }
 
-void LastfmTracker::applyTitleFormatToStreamMetadata(const file_info& info, std::string& artist, std::string& title,
-                                                     std::string& album)
+void PlaybackTracker::applyTitleFormatToStreamMetadata(const file_info& info, std::string& artist, std::string& title,
+                                                       std::string& album)
 {
     if (!currentHandle.is_valid())
         return;
@@ -657,7 +657,7 @@ void LastfmTracker::applyTitleFormatToStreamMetadata(const file_info& info, std:
 
         pfc::string8 out;
         currentHandle->format_title_from_external_info(tfInfo, nullptr, out, script, nullptr);
-        return lastfm::util::cleanTagValue(out.c_str());
+        return foo_scrobbler::util::cleanTagValue(out.c_str());
     };
 
     const std::string formattedArtist = evalExternal(artistTf_);
@@ -673,17 +673,17 @@ void LastfmTracker::applyTitleFormatToStreamMetadata(const file_info& info, std:
         album = formattedAlbum;
 }
 
-void LastfmTracker::startDynamicSegment()
+void PlaybackTracker::startDynamicSegment()
 {
     dynamic.segmentState = DynamicSegmentState::Tracking;
     dynamic.segmentStartWallclock = std::time(nullptr);
     dynamic.clock = ListenClock{};
 }
 
-void LastfmTracker::maybeCacheDynamicScrobble(bool allowFilterRecovery)
+void PlaybackTracker::maybeCacheDynamicScrobble(bool allowFilterRecovery)
 {
     // Only cache when dynamic scrobbling is enabled (mode 2).
-    if (dynamicSourcesMode() != lastfm::settings::DynamicSourcesNowPlayingAndScrobbling)
+    if (dynamicSourcesMode() != foo_scrobbler::settings::DynamicSourcesNowPlayingAndScrobbling)
         return;
 
     if (!currentHandle.is_valid() || channel != PlaybackChannel::DynamicStream)
@@ -704,7 +704,7 @@ void LastfmTracker::maybeCacheDynamicScrobble(bool allowFilterRecovery)
     if (currentTrackIsExcluded(currentSegmentInfo))
     {
         if (dynamic.segmentState != DynamicSegmentState::WaitingForFilterRecovery)
-            LFM_DEBUG("Stream scrobble skipped: excluded by filters.");
+            FS_DEBUG("Stream scrobble skipped: excluded by filters.");
         dynamic.segmentState = DynamicSegmentState::WaitingForFilterRecovery;
         return;
     }
@@ -722,10 +722,10 @@ void LastfmTracker::maybeCacheDynamicScrobble(bool allowFilterRecovery)
     dynamic.pendingPlaybackTime = playbackTime;
     dynamic.pendingStartWallclock = dynamic.segmentStartWallclock;
 
-    LFM_DEBUG("Stream scrobble cached: " << current.artist.c_str() << " - " << current.title.c_str());
+    FS_DEBUG("Stream scrobble cached: " << current.artist.c_str() << " - " << current.title.c_str());
 }
 
-void LastfmTracker::submitDynamicPendingIfAny()
+void PlaybackTracker::submitDynamicPendingIfAny()
 {
     if (dynamic.pendingState != DynamicPendingState::Cached)
         return;
@@ -733,15 +733,15 @@ void LastfmTracker::submitDynamicPendingIfAny()
     if (!currentHandle.is_valid() || channel != PlaybackChannel::DynamicStream)
         return;
 
-    if (dynamicSourcesMode() != lastfm::settings::DynamicSourcesNowPlayingAndScrobbling)
+    if (dynamicSourcesMode() != foo_scrobbler::settings::DynamicSourcesNowPlayingAndScrobbling)
         return;
 
     // Keep global policy consistent. If user selected "only from Media Library", streams never scrobble.
-    if (lastfm::settings::onlyScrobbleFromMediaLibrary())
+    if (foo_scrobbler::settings::onlyScrobbleFromMediaLibrary())
         return;
 
     // Do not submit while suspended; keep it cached for the next boundary after resume.
-    if (lastfmIsSuspended())
+    if (scrobblingIsPaused())
         return;
 
     if (!scrobblingAnyAuthenticated())
@@ -751,7 +751,7 @@ void LastfmTracker::submitDynamicPendingIfAny()
     if (trackIsExcluded(dynamic.pendingTrack, pendingSegmentInfo))
     {
         dynamic.pendingState = DynamicPendingState::Empty;
-        dynamic.pendingTrack = LastfmTrackInfo{};
+        dynamic.pendingTrack = TrackInfo{};
         dynamic.havePendingSegmentInfo = false;
         return;
     }
@@ -759,36 +759,36 @@ void LastfmTracker::submitDynamicPendingIfAny()
     dynamic.pendingState = DynamicPendingState::Empty;
 
     scrobblingQueue(dynamic.pendingTrack, dynamic.pendingPlaybackTime, dynamic.pendingStartWallclock);
-    dynamic.pendingTrack = LastfmTrackInfo{};
+    dynamic.pendingTrack = TrackInfo{};
     dynamic.havePendingSegmentInfo = false;
     scrobblingRetry();
 }
 
-void LastfmTracker::on_playback_dynamic_info(const file_info& info)
+void PlaybackTracker::on_playback_dynamic_info(const file_info& info)
 {
     handleDynamicStreamUpdate(info);
 }
 
-void LastfmTracker::on_playback_dynamic_info_track(const file_info& info)
+void PlaybackTracker::on_playback_dynamic_info_track(const file_info& info)
 {
     handleDynamicStreamUpdate(info);
 }
 
 // Remaining callbacks
-void LastfmTracker::on_playback_starting(play_control::t_track_command, bool)
+void PlaybackTracker::on_playback_starting(play_control::t_track_command, bool)
 {
 }
-void LastfmTracker::on_playback_edited(metadb_handle_ptr)
+void PlaybackTracker::on_playback_edited(metadb_handle_ptr)
 {
     refreshFooScrobblerTagAllows();
     refreshCurrentFileMetadata(true);
     reconcileNowPlaying(NowPlayingSync::IfNeeded);
 }
-void LastfmTracker::on_volume_change(float)
+void PlaybackTracker::on_volume_change(float)
 {
 }
 
-void LastfmTracker::queuePendingAtShutdown()
+void PlaybackTracker::queuePendingAtShutdown()
 {
     rules.paused = false;
     maybeCacheDynamicScrobble(false);
@@ -796,15 +796,15 @@ void LastfmTracker::queuePendingAtShutdown()
     submitLocalScrobbleIfNeeded(false);
 }
 
-static play_callback_static_factory_t<LastfmTracker> lastfmTrackerFactory;
+static play_callback_static_factory_t<PlaybackTracker> playbackTrackerFactory;
 
-class LastfmTrackerShutdownHook : public initquit
+class PlaybackTrackerShutdownHook : public initquit
 {
   public:
     void on_quit() override
     {
-        lastfmTrackerFactory.get_static_instance().queuePendingAtShutdown();
+        playbackTrackerFactory.get_static_instance().queuePendingAtShutdown();
     }
 };
 
-static initquit_factory_t<LastfmTrackerShutdownHook> lastfmTrackerShutdownHookFactory;
+static initquit_factory_t<PlaybackTrackerShutdownHook> playbackTrackerShutdownHookFactory;

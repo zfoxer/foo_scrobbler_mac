@@ -8,7 +8,7 @@
 #pragma once
 
 #include "lastfm_client.h"
-#include "lastfm_scrobbler.h"
+#include "scrobble_pipeline.h"
 #include "lastfm_authenticator.h"
 
 // Wiring-only singleton (module lifetime). No logic.
@@ -21,11 +21,11 @@ class LastfmCore
     {
         return m_client;
     }
-    LastfmScrobbler& scrobbler()
+    ScrobblePipeline& scrobbler()
     {
         return m_scrobbler;
     }
-    Authenticator& authenticator()
+    LastfmAuthenticator& authenticator()
     {
         return m_authenticator;
     }
@@ -35,6 +35,6 @@ class LastfmCore
 
   private:
     LastfmClient m_client;
-    LastfmScrobbler m_scrobbler;
-    Authenticator m_authenticator;
+    ScrobblePipeline m_scrobbler;
+    LastfmAuthenticator m_authenticator;
 };

@@ -1,13 +1,12 @@
 //
-//  lastfm_scrobbler.cpp
+//  scrobble_pipeline.cpp
 //  foo_scrobbler_mac
 //
 //  (c) 2025-2026 by Konstantinos Kyriakopoulos
 //
 
-#include "lastfm_scrobbler.h"
-#include "lastfm_settings.h"
-#include "lastfm_state.h"
+#include "scrobble_pipeline.h"
+#include "settings.h"
 #include "debug.h"
 
 #include <foobar2000/SDK/main_thread_callback.h>
@@ -17,15 +16,15 @@
 #include <thread>
 #include <chrono>
 
-LastfmScrobbler::LastfmScrobbler(IScrobbleApi& client, LastfmQueue::Store store)
+ScrobblePipeline::ScrobblePipeline(IScrobbleApi& client, ScrobbleQueue::Store store)
     : client(client), queue(client, store, [this]() { handleInvalidSessionOnce(); }),
       worker(
           client, queue,
           []
           {
-              LastfmWorker::Config c;
-              c.drainEnabled = &LastfmQueue::drainEnabled;
-              c.drainMinInterval = LastfmQueue::drainCooldown();
+              ScrobbleWorker::Config c;
+              c.drainEnabled = &ScrobbleQueue::drainEnabled;
+              c.drainMinInterval = ScrobbleQueue::drainCooldown();
               return c;
           }(),
           [this]() { handleInvalidSessionOnce(); })
@@ -35,22 +34,22 @@ LastfmScrobbler::LastfmScrobbler(IScrobbleApi& client, LastfmQueue::Store store)
         startWorker();
 }
 
-void LastfmScrobbler::startWorker()
+void ScrobblePipeline::startWorker()
 {
     if (shuttingDown.load(std::memory_order_acquire) || !worker.start())
         return;
 
-    LFM_DEBUG(client.name() << " startup: authenticated=" << (client.isAuthenticated() ? "yes" : "no")
-                            << " suspended=" << (client.isSuspended() ? "yes" : "no")
-                            << " pending=" << (unsigned)queue.getPendingScrobbleCount());
+    FS_DEBUG(client.name() << " startup: authenticated=" << (client.isAuthenticated() ? "yes" : "no")
+                           << " suspended=" << (client.isSuspended() ? "yes" : "no")
+                           << " pending=" << (unsigned)queue.getPendingScrobbleCount());
 }
 
-LastfmScrobbler::~LastfmScrobbler()
+ScrobblePipeline::~ScrobblePipeline()
 {
     shutdown();
 }
 
-bool LastfmScrobbler::sendNowPlayingOnly(const LastfmTrackInfo& track)
+bool ScrobblePipeline::sendNowPlayingOnly(const TrackInfo& track)
 {
     if (core_api::is_shutting_down() || shuttingDown.load(std::memory_order_acquire))
         return false;
@@ -58,14 +57,14 @@ bool LastfmScrobbler::sendNowPlayingOnly(const LastfmTrackInfo& track)
     if (!client.isAuthenticated() || client.isSuspended())
         return false;
 
-    if (lastfm::settings::disableNowPlaying())
+    if (foo_scrobbler::settings::disableNowPlaying())
         return false;
 
     worker.postNowPlaying(track);
     return true;
 }
 
-void LastfmScrobbler::removeNowPlayingStatus()
+void ScrobblePipeline::removeNowPlayingStatus()
 {
     if (core_api::is_shutting_down() || shuttingDown.load(std::memory_order_acquire))
         return;
@@ -73,10 +72,10 @@ void LastfmScrobbler::removeNowPlayingStatus()
     if (!client.isAuthenticated())
         return;
 
-    worker.postNowPlaying(LastfmTrackInfo{});
+    worker.postNowPlaying(TrackInfo{});
 }
 
-void LastfmScrobbler::dispatchRetryIfDue(const char* reasonTag)
+void ScrobblePipeline::dispatchRetryIfDue(const char* reasonTag)
 {
     if (core_api::is_shutting_down() || shuttingDown.load(std::memory_order_acquire))
         return;
@@ -88,23 +87,23 @@ void LastfmScrobbler::dispatchRetryIfDue(const char* reasonTag)
     const std::size_t pending = queue.getPendingScrobbleCount();
     const bool due = pending > 0 ? queue.hasDueScrobble(now) : false;
 
-    LFM_DEBUG(client.name() << " dispatch gate (" << reasonTag << "): due=" << (due ? "yes" : "no")
-                            << " pending=" << (unsigned)pending);
+    FS_DEBUG(client.name() << " dispatch gate (" << reasonTag << "): due=" << (due ? "yes" : "no")
+                           << " pending=" << (unsigned)pending);
 
     // Only dispatch if due and no worker is already running.
     if (due)
         worker.postDrain();
 }
 
-bool LastfmScrobbler::onNowPlaying(const LastfmTrackInfo& track)
+bool ScrobblePipeline::onNowPlaying(const TrackInfo& track)
 {
     if (core_api::is_shutting_down() || shuttingDown.load(std::memory_order_acquire))
         return false;
 
     // Hard opt-out: NP disabled by prefs
-    if (lastfm::settings::disableNowPlaying())
+    if (foo_scrobbler::settings::disableNowPlaying())
     {
-        LFM_DEBUG(client.name() << " NowPlaying disabled by prefs.");
+        FS_DEBUG(client.name() << " NowPlaying disabled by prefs.");
         return false;
     }
 
@@ -118,13 +117,13 @@ bool LastfmScrobbler::onNowPlaying(const LastfmTrackInfo& track)
     return true;
 }
 
-void LastfmScrobbler::refreshPendingMetadata(std::uint64_t id, const LastfmTrackInfo& track)
+void ScrobblePipeline::refreshPendingMetadata(std::uint64_t id, const TrackInfo& track)
 {
     queue.refreshPendingScrobbleMetadata(id, track);
 }
 
-std::uint64_t LastfmScrobbler::queueScrobble(const LastfmTrackInfo& track, double playbackSeconds,
-                                             std::time_t startWallclock, bool refreshOnSubmit, std::uint64_t id)
+std::uint64_t ScrobblePipeline::queueScrobble(const TrackInfo& track, double playbackSeconds,
+                                              std::time_t startWallclock, bool refreshOnSubmit, std::uint64_t id)
 {
     if (!client.isAuthenticated() || client.isSuspended())
         return 0;
@@ -132,7 +131,7 @@ std::uint64_t LastfmScrobbler::queueScrobble(const LastfmTrackInfo& track, doubl
     return queue.queueScrobbleForRetry(track, playbackSeconds, refreshOnSubmit, startWallclock, id);
 }
 
-void LastfmScrobbler::retryAsync()
+void ScrobblePipeline::retryAsync()
 {
     if (core_api::is_shutting_down())
         return;
@@ -140,7 +139,7 @@ void LastfmScrobbler::retryAsync()
     worker.postDrain();
 }
 
-void LastfmScrobbler::handleInvalidSessionOnce()
+void ScrobblePipeline::handleInvalidSessionOnce()
 {
     if (core_api::is_shutting_down() || shuttingDown.load())
         return;
@@ -148,7 +147,7 @@ void LastfmScrobbler::handleInvalidSessionOnce()
     if (invalidSessionHandled.exchange(true))
         return;
 
-    LFM_INFO(client.name() << " invalid session detected. Clearing auth once.");
+    FS_INFO(client.name() << " invalid session detected. Clearing auth once.");
 
     worker.postInvalidSession(); // block side-effects immediately (thread-safe)
 
@@ -167,17 +166,17 @@ void LastfmScrobbler::handleInvalidSessionOnce()
         });
 }
 
-void LastfmScrobbler::clearQueue()
+void ScrobblePipeline::clearQueue()
 {
     queue.clearAll();
 }
 
-void LastfmScrobbler::resetInvalidSessionHandling()
+void ScrobblePipeline::resetInvalidSessionHandling()
 {
     invalidSessionHandled.store(false);
 }
 
-void LastfmScrobbler::onAuthenticationRecovered()
+void ScrobblePipeline::onAuthenticationRecovered()
 {
     // Lift invalid-session backoff ONLY
     resetInvalidSessionHandling();
@@ -185,27 +184,7 @@ void LastfmScrobbler::onAuthenticationRecovered()
     worker.postAuthRecovered();
 }
 
-void LastfmScrobbler::onAuthenticated(const LastfmAuthState& state)
-{
-    const pfc::string8 owner = lastfmGetQueueOwnerUsername();
-
-    if (owner.is_empty())
-    {
-        lastfmSetQueueOwnerUsername(state.username.c_str());
-    }
-    else if (std::string(owner.c_str()) != state.username)
-    {
-        clearQueue();
-        lastfmSetQueueOwnerUsername(state.username.c_str());
-    }
-
-    lastfmSetAuthState(state);
-
-    onAuthenticationRecovered();
-    retryAsync();
-}
-
-void LastfmScrobbler::shutdown()
+void ScrobblePipeline::shutdown()
 {
     // idempotent
     if (shuttingDown.exchange(true))

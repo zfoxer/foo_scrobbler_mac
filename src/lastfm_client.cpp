@@ -8,10 +8,11 @@
 #include "lastfm_client.h"
 #include "lastfm_auth.h"
 #include "lastfm_state.h"
+#include "settings.h"
 
 bool LastfmClient::isSuspended() const
 {
-    return lastfmIsSuspended();
+    return scrobblingIsPaused();
 }
 
 bool LastfmClient::isAuthenticated() const
@@ -19,25 +20,24 @@ bool LastfmClient::isAuthenticated() const
     return lastfmIsAuthenticated();
 }
 
-LastfmScrobbleResult LastfmClient::updateNowPlaying(const LastfmTrackInfo& track, abort_callback& abort)
+ScrobbleResult LastfmClient::updateNowPlaying(const TrackInfo& track, abort_callback& abort)
 {
     return api.updateNowPlaying(track, abort);
 }
 
-LastfmScrobbleResult LastfmClient::removeNowPlaying(abort_callback& abort)
+ScrobbleResult LastfmClient::removeNowPlaying(abort_callback& abort)
 {
     return api.removeNowPlaying(abort);
 }
 
-LastfmScrobbleResult LastfmClient::scrobble(const LastfmTrackInfo& track, double playbackSeconds,
-                                            std::time_t startTimestamp, abort_callback& abort,
-                                            LastfmTrackOutcome* outOutcome)
+ScrobbleResult LastfmClient::scrobble(const TrackInfo& track, double playbackSeconds, std::time_t startTimestamp,
+                                      abort_callback& abort, TrackOutcome* outOutcome)
 {
     return api.scrobble(track, playbackSeconds, startTimestamp, abort, outOutcome);
 }
 
-LastfmScrobbleResult LastfmClient::scrobbleBatch(const std::vector<LastfmScrobbleRequest>& requests,
-                                                 abort_callback& abort, std::vector<LastfmTrackOutcome>* outPerTrack)
+ScrobbleResult LastfmClient::scrobbleBatch(const std::vector<ScrobbleRequest>& requests, abort_callback& abort,
+                                           std::vector<TrackOutcome>* outPerTrack)
 {
     return api.scrobbleBatch(requests, abort, outPerTrack);
 }
@@ -49,12 +49,12 @@ bool LastfmClient::get(const std::string& query, pfc::string8& outBody, abort_ca
 
 bool LastfmClient::startAuth(std::string& outUrl)
 {
-    return beginAuth(outUrl);
+    return lastfmBeginAuth(outUrl);
 }
 
 LastfmSessionResult LastfmClient::completeAuth(LastfmAuthState& outState)
 {
-    return completeAuthFromCallbackUrl("", outState);
+    return lastfmCompleteAuthFromCallbackUrl("", outState);
 }
 
 void LastfmClient::logout()
@@ -64,5 +64,5 @@ void LastfmClient::logout()
 
 bool LastfmClient::hasPendingToken() const
 {
-    return ::hasPendingToken();
+    return lastfmHasPendingToken();
 }

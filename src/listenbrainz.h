@@ -10,7 +10,7 @@
 #include <cstddef>
 #include <string>
 
-class LastfmScrobbler;
+class ScrobblePipeline;
 
 enum class ListenBrainzFlow
 {
@@ -27,6 +27,6 @@ std::string listenbrainzToken();
 std::string listenbrainzUsername();
 std::size_t listenbrainzPendingCount();
 ListenBrainzFlow listenbrainzFlow();
-LastfmScrobbler* listenbrainzScrobbler();
+ScrobblePipeline* listenbrainzScrobbler();
 void listenbrainzAuthenticate(std::string token);
 void listenbrainzClearAuthentication(ListenBrainzFlow next = ListenBrainzFlow::Cleared);

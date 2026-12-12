@@ -1,5 +1,5 @@
 //
-//  lastfm_util.h
+//  util.h
 //  foo_scrobbler_mac
 //
 //  (c) 2025-2026 by Konstantinos Kyriakopoulos
@@ -12,7 +12,7 @@
 
 #include <foobar2000/SDK/foobar2000.h>
 
-namespace lastfm
+namespace foo_scrobbler
 {
 namespace util
 {
@@ -40,6 +40,7 @@ bool parseArtistTitleFromCombined(const std::string& combined, std::string& arti
 bool extractStreamArtistTitle(const file_info& info, std::string& outArtist, std::string& outTitle,
                               std::string& outAlbum);
 std::string urlEncode(const std::string& value);
+void openBrowserUrl(const std::string& url);
 
 bool httpRequestToString(const char* method, const char* url, pfc::string8& outBody, std::string& outError,
                          abort_callback& abort = fb2k::noAbort, const std::vector<std::string>& headers = {});
@@ -52,7 +53,7 @@ bool httpPostFormToString(const char* url, const std::string& formBody, pfc::str
                           const char* contentType = "application/x-www-form-urlencoded",
                           const std::vector<std::string>& headers = {});
 
-// Small strict JSON parser for Last.fm responses: full grammar, no array indexing.
+// Small strict JSON parser for service responses: full grammar, no array indexing.
 namespace json
 {
 struct Value
@@ -95,4 +96,4 @@ bool findString(const char* text, const char* path, std::string& out);
 } // namespace json
 
 } // namespace util
-} // namespace lastfm
+} // namespace foo_scrobbler

@@ -7,8 +7,8 @@
 
 #include "listenbrainz.h"
 #include "listenbrainz_client.h"
-#include "lastfm_authenticator.h"
-#include "lastfm_scrobbler.h"
+#include "util.h"
+#include "scrobble_pipeline.h"
 #include "debug.h"
 
 #include <foobar2000/SDK/foobar2000.h>
@@ -50,7 +50,7 @@ static cfg_int cfgListenBrainzDayStamp(GUID_CFG_LISTENBRAINZ_DAY_STAMP, 0);
 
 static std::atomic<ListenBrainzFlow> flow{ListenBrainzFlow::Idle};
 static ListenBrainzClient client;
-static std::unique_ptr<LastfmScrobbler> pipeline;
+static std::unique_ptr<ScrobblePipeline> pipeline;
 
 bool listenbrainzIsAuthenticated()
 {
@@ -69,7 +69,7 @@ std::string listenbrainzUsername()
 
 std::size_t listenbrainzPendingCount()
 {
-    LastfmScrobbler* scrobbler = listenbrainzScrobbler();
+    ScrobblePipeline* scrobbler = listenbrainzScrobbler();
     return scrobbler ? scrobbler->pendingCount() : 0;
 }
 
@@ -78,12 +78,12 @@ ListenBrainzFlow listenbrainzFlow()
     return flow.load();
 }
 
-LastfmScrobbler* listenbrainzScrobbler()
+ScrobblePipeline* listenbrainzScrobbler()
 {
     if (!pipeline && listenbrainzIsAuthenticated() && !core_api::is_shutting_down())
-        pipeline = std::make_unique<LastfmScrobbler>(
-            client, LastfmQueue::Store{cfgListenBrainzPendingScrobbles, cfgListenBrainzDailyBudget,
-                                       cfgListenBrainzScrobblesToday, cfgListenBrainzDayStamp});
+        pipeline = std::make_unique<ScrobblePipeline>(
+            client, ScrobbleQueue::Store{cfgListenBrainzPendingScrobbles, cfgListenBrainzDailyBudget,
+                                         cfgListenBrainzScrobblesToday, cfgListenBrainzDayStamp});
     return pipeline.get();
 }
 
@@ -95,9 +95,9 @@ static void finishAuthentication(const std::string& token, const std::string& us
     cfgListenBrainzToken.set(token.c_str());
     cfgListenBrainzUsername.set(user.c_str());
     flow.store(ListenBrainzFlow::Idle);
-    LFM_INFO("ListenBrainz authentication complete. User: " << user.c_str());
+    FS_INFO("ListenBrainz authentication complete. User: " << user.c_str());
 
-    LastfmScrobbler* scrobbler = listenbrainzScrobbler();
+    ScrobblePipeline* scrobbler = listenbrainzScrobbler();
     const pfc::string8 owner = cfgListenBrainzQueueOwner.get();
     if (!owner.is_empty() && user != owner.c_str())
         scrobbler->clearQueue();
@@ -117,7 +117,7 @@ void listenbrainzAuthenticate(std::string token)
     if (token.empty())
     {
         flow.store(ListenBrainzFlow::AwaitingToken);
-        fb2k::inWorkerThread([] { openBrowserUrl("https://listenbrainz.org/settings/"); });
+        fb2k::inWorkerThread([] { foo_scrobbler::util::openBrowserUrl("https://listenbrainz.org/settings/"); });
         return;
     }
 
@@ -143,14 +143,14 @@ void listenbrainzAuthenticate(std::string token)
 
 void listenbrainzClearAuthentication(ListenBrainzFlow next)
 {
-    LFM_DEBUG("ListenBrainz clearing cfg state.");
+    FS_DEBUG("ListenBrainz clearing cfg state.");
 
     const pfc::string8 user = cfgListenBrainzUsername.get();
     cfgListenBrainzToken.set("");
     cfgListenBrainzUsername.set("");
     flow.store(next);
 
-    LFM_INFO("ListenBrainz now authenticated=" << (listenbrainzIsAuthenticated() ? 1 : 0) << ", user='" << user << "'");
+    FS_INFO("ListenBrainz now authenticated=" << (listenbrainzIsAuthenticated() ? 1 : 0) << ", user='" << user << "'");
 }
 
 namespace

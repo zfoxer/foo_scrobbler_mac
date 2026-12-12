@@ -1,5 +1,5 @@
 //
-//  lastfm_scrobbler.h
+//  scrobble_pipeline.h
 //  foo_scrobbler_mac
 //
 //  (c) 2025-2026 by Konstantinos Kyriakopoulos.
@@ -12,33 +12,31 @@
 #include <atomic>
 #include <mutex>
 
-#include "lastfm_queue.h"
-#include "lastfm_track_info.h"
-#include "lastfm_worker.h"
+#include "scrobble_queue.h"
+#include "track_info.h"
+#include "scrobble_worker.h"
 
-class LastfmWorker;
-struct LastfmAuthState;
+class ScrobbleWorker;
 
-class LastfmScrobbler
+class ScrobblePipeline
 {
   public:
-    explicit LastfmScrobbler(IScrobbleApi& client, LastfmQueue::Store store = LastfmQueue::defaultStore());
-    ~LastfmScrobbler();
+    explicit ScrobblePipeline(IScrobbleApi& client, ScrobbleQueue::Store store);
+    ~ScrobblePipeline();
 
     void shutdown();
-    bool onNowPlaying(const LastfmTrackInfo& track);
-    bool sendNowPlayingOnly(const LastfmTrackInfo& track);
+    bool onNowPlaying(const TrackInfo& track);
+    bool sendNowPlayingOnly(const TrackInfo& track);
     void removeNowPlayingStatus();
-    void refreshPendingMetadata(std::uint64_t id, const LastfmTrackInfo& track);
+    void refreshPendingMetadata(std::uint64_t id, const TrackInfo& track);
 
-    std::uint64_t queueScrobble(const LastfmTrackInfo& track, double playbackSeconds, std::time_t startWallclock,
+    std::uint64_t queueScrobble(const TrackInfo& track, double playbackSeconds, std::time_t startWallclock,
                                 bool refreshOnSubmit, std::uint64_t id = 0);
 
     void retryAsync();
     void clearQueue();
     void resetInvalidSessionHandling();
     void onAuthenticationRecovered();
-    void onAuthenticated(const LastfmAuthState& state);
     std::size_t pendingCount() const
     {
         return queue.getPendingScrobbleCount();
@@ -51,8 +49,8 @@ class LastfmScrobbler
 
   private:
     IScrobbleApi& client;
-    LastfmQueue queue;
-    LastfmWorker worker; //  Kepp the order for proper destruction later.
+    ScrobbleQueue queue;
+    ScrobbleWorker worker; //  Kepp the order for proper destruction later.
     std::atomic<bool> invalidSessionHandled{false};
     std::atomic<bool> shuttingDown{false};
 };

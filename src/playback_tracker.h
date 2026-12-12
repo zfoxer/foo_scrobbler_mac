@@ -1,5 +1,5 @@
 //
-//  lastfm_tracker.h
+//  playback_tracker.h
 //  foo_scrobbler_mac
 //
 //  (c) 2025-2026 by Konstantinos Kyriakopoulos
@@ -13,10 +13,10 @@
 #include <cstdint>
 #include <string>
 
-#include "lastfm_rules.h"
-#include "lastfm_track_info.h"
+#include "scrobble_rules.h"
+#include "track_info.h"
 
-class LastfmTracker : public play_callback_static
+class PlaybackTracker : public play_callback_static
 {
   public:
     unsigned get_flags() override;
@@ -34,7 +34,7 @@ class LastfmTracker : public play_callback_static
     void queuePendingAtShutdown();
 
   private:
-    void fillTrackInfoFromTf(const metadb_handle_ptr& track, LastfmTrackInfo& out);
+    void fillTrackInfoFromTf(const metadb_handle_ptr& track, TrackInfo& out);
     void recompileTfIfNeeded();
     void resetState();
     void resetLocalChannelState();
@@ -47,7 +47,7 @@ class LastfmTracker : public play_callback_static
     void refreshCurrentFileMetadata(bool allowDispatch);
     bool refreshFooScrobblerTagAllows();
     void maybeCacheDynamicScrobble(bool allowFilterRecovery);
-    bool trackIsExcluded(const LastfmTrackInfo& track, const file_info* externalInfo = nullptr);
+    bool trackIsExcluded(const TrackInfo& track, const file_info* externalInfo = nullptr);
     bool currentTrackIsExcluded(const file_info* externalInfo = nullptr);
 
     enum class PlaybackChannel
@@ -111,7 +111,7 @@ class LastfmTracker : public play_callback_static
         // Preserve stream callback metadata so TF exclusion recovery sees the same fields as the original update.
         bool haveCurrentSegmentInfo = false;
         file_info_impl currentSegmentInfo;
-        LastfmTrackInfo pendingTrack{};
+        TrackInfo pendingTrack{};
         bool havePendingSegmentInfo = false;
         file_info_impl pendingSegmentInfo;
         double pendingPlaybackTime = 0.0;
@@ -137,12 +137,12 @@ class LastfmTracker : public play_callback_static
     bool nowPlayingEligible = false;
     bool playbackPaused = false;
 
-    LastfmTrackInfo current;
+    TrackInfo current;
 
     LocalChannelState local;
 
     metadb_handle_ptr currentHandle;
-    LastfmRules rules;
+    ScrobbleRules rules;
 
     service_ptr_t<titleformat_object> artistTf_;
     service_ptr_t<titleformat_object> albumArtistTf_;

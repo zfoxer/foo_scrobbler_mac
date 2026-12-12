@@ -1,5 +1,5 @@
 //
-//  lastfm_track_info.h
+//  track_info.h
 //  foo_scrobbler_mac
 //
 //  (c) 2025-2026 by Konstantinos Kyriakopoulos
@@ -9,7 +9,7 @@
 
 #include <string>
 
-struct LastfmTrackInfo
+struct TrackInfo
 {
     std::string artist;
     std::string title;

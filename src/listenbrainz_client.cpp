@@ -7,8 +7,8 @@
 
 #include "listenbrainz_client.h"
 #include "listenbrainz.h"
-#include "lastfm_state.h"
-#include "lastfm_util.h"
+#include "settings.h"
+#include "util.h"
 #include "version.h"
 #include "debug.h"
 
@@ -19,7 +19,7 @@
 
 namespace
 {
-using lastfm::util::json::Value;
+using foo_scrobbler::util::json::Value;
 
 std::mutex paceMutex;
 std::chrono::steady_clock::time_point lastRequest;
@@ -43,18 +43,18 @@ bool request(const char* path, const std::string& token, const std::string* json
 
     pfc::string8 body;
     std::string error;
-    const bool ok =
-        json ? lastfm::util::httpPostFormToString(url.c_str(), *json, body, error, abort, "application/json", headers)
-             : lastfm::util::httpRequestToString("GET", url.c_str(), body, error, abort, headers);
+    const bool ok = json ? foo_scrobbler::util::httpPostFormToString(url.c_str(), *json, body, error, abort,
+                                                                     "application/json", headers)
+                         : foo_scrobbler::util::httpRequestToString("GET", url.c_str(), body, error, abort, headers);
     if (!ok)
     {
-        LFM_INFO("ListenBrainz HTTP failure: " << (error.empty() ? "unknown error" : error.c_str()));
+        FS_INFO("ListenBrainz HTTP failure: " << (error.empty() ? "unknown error" : error.c_str()));
         return false;
     }
 
-    if (!lastfm::util::json::parse(body.c_str(), outReply))
+    if (!foo_scrobbler::util::json::parse(body.c_str(), outReply))
     {
-        LFM_INFO("ListenBrainz response is not valid JSON (size=" << body.get_length() << ")");
+        FS_INFO("ListenBrainz response is not valid JSON (size=" << body.get_length() << ")");
         return false;
     }
 
@@ -70,7 +70,7 @@ int apiError(const Value& reply, std::string& outMessage, int quietCode = 0)
         value->asString(outMessage);
 
     if (!quietCode || code != quietCode)
-        LFM_INFO("ListenBrainz API error " << code << (outMessage.empty() ? "" : ": ") << outMessage.c_str());
+        FS_INFO("ListenBrainz API error " << code << (outMessage.empty() ? "" : ": ") << outMessage.c_str());
     return code;
 }
 
@@ -106,7 +106,7 @@ bool isUuid(const std::string& value)
     return true;
 }
 
-std::string listenJson(const LastfmTrackInfo& track, std::time_t listenedAt)
+std::string listenJson(const TrackInfo& track, std::time_t listenedAt)
 {
     std::string json = "{";
     if (listenedAt > 0)
@@ -164,24 +164,24 @@ bool ListenBrainzClient::isAuthenticated() const
 
 bool ListenBrainzClient::isSuspended() const
 {
-    return lastfmIsSuspended();
+    return scrobblingIsPaused();
 }
 
-LastfmScrobbleResult ListenBrainzClient::submit(const char* path, const std::string& json, abort_callback& abort,
-                                                int quietCode)
+ScrobbleResult ListenBrainzClient::submit(const char* path, const std::string& json, abort_callback& abort,
+                                          int quietCode)
 {
     const std::string token = listenbrainzToken();
     if (token.empty())
-        return LastfmScrobbleResult::TEMPORARY_ERROR;
+        return ScrobbleResult::TEMPORARY_ERROR;
 
     Value reply;
     if (!request(path, token, &json, reply, abort))
-        return LastfmScrobbleResult::TEMPORARY_ERROR;
+        return ScrobbleResult::TEMPORARY_ERROR;
 
     std::string status;
     const Value* statusValue = reply.at("status");
     if (statusValue && statusValue->asString(status) && status == "ok")
-        return LastfmScrobbleResult::SUCCESS;
+        return ScrobbleResult::SUCCESS;
 
     std::string message;
     const int code = apiError(reply, message, quietCode);
@@ -189,52 +189,48 @@ LastfmScrobbleResult ListenBrainzClient::submit(const char* path, const std::str
     {
         std::lock_guard<std::mutex> lock(errorMutex);
         authError = message;
-        return LastfmScrobbleResult::INVALID_SESSION;
+        return ScrobbleResult::INVALID_SESSION;
     }
 
     if (code == 429)
-        return LastfmScrobbleResult::RATE_LIMITED;
+        return ScrobbleResult::RATE_LIMITED;
 
-    return code >= 400 && code < 500 ? LastfmScrobbleResult::OTHER_ERROR : LastfmScrobbleResult::TEMPORARY_ERROR;
+    return code >= 400 && code < 500 ? ScrobbleResult::OTHER_ERROR : ScrobbleResult::TEMPORARY_ERROR;
 }
 
-LastfmScrobbleResult ListenBrainzClient::updateNowPlaying(const LastfmTrackInfo& track, abort_callback& abort)
+ScrobbleResult ListenBrainzClient::updateNowPlaying(const TrackInfo& track, abort_callback& abort)
 {
-    const LastfmScrobbleResult result =
-        submit("submit-listens", payloadJson("playing_now", listenJson(track, 0)), abort);
-    if (result == LastfmScrobbleResult::SUCCESS)
-        LFM_DEBUG("ListenBrainz NowPlaying OK.");
+    const ScrobbleResult result = submit("submit-listens", payloadJson("playing_now", listenJson(track, 0)), abort);
+    if (result == ScrobbleResult::SUCCESS)
+        FS_DEBUG("ListenBrainz NowPlaying OK.");
     return result;
 }
 
-LastfmScrobbleResult ListenBrainzClient::removeNowPlaying(abort_callback& abort)
+ScrobbleResult ListenBrainzClient::removeNowPlaying(abort_callback& abort)
 {
-    const LastfmScrobbleResult result =
-        submit("playing-now/delete", "{\"client\":\"" FOOSCROBBLER_NAME "\"}", abort, 404);
-    if (result == LastfmScrobbleResult::SUCCESS)
-        LFM_DEBUG("ListenBrainz NowPlaying removed.");
+    const ScrobbleResult result = submit("playing-now/delete", "{\"client\":\"" FOOSCROBBLER_NAME "\"}", abort, 404);
+    if (result == ScrobbleResult::SUCCESS)
+        FS_DEBUG("ListenBrainz NowPlaying removed.");
     return result;
 }
 
-LastfmScrobbleResult ListenBrainzClient::scrobble(const LastfmTrackInfo& track, double playbackSeconds,
-                                                  std::time_t startTimestamp, abort_callback& abort,
-                                                  LastfmTrackOutcome* outOutcome)
+ScrobbleResult ListenBrainzClient::scrobble(const TrackInfo& track, double playbackSeconds, std::time_t startTimestamp,
+                                            abort_callback& abort, TrackOutcome* outOutcome)
 {
     if (outOutcome)
-        *outOutcome = LastfmTrackOutcome();
+        *outOutcome = TrackOutcome();
 
     return scrobbleBatch({{track, playbackSeconds, startTimestamp}}, abort, nullptr);
 }
 
-LastfmScrobbleResult ListenBrainzClient::scrobbleBatch(const std::vector<LastfmScrobbleRequest>& requests,
-                                                       abort_callback& abort,
-                                                       std::vector<LastfmTrackOutcome>* outPerTrack)
+ScrobbleResult ListenBrainzClient::scrobbleBatch(const std::vector<ScrobbleRequest>& requests, abort_callback& abort,
+                                                 std::vector<TrackOutcome>* outPerTrack)
 {
     if (outPerTrack)
         outPerTrack->clear();
 
     if (requests.empty())
-        return LastfmScrobbleResult::SUCCESS;
+        return ScrobbleResult::SUCCESS;
 
     const std::time_t now = std::time(nullptr);
     std::string listens;
@@ -244,14 +240,14 @@ LastfmScrobbleResult ListenBrainzClient::scrobbleBatch(const std::vector<LastfmS
                                                  ? request.startTimestamp
                                                  : now - static_cast<std::time_t>(request.playbackSeconds));
 
-    const LastfmScrobbleResult result =
+    const ScrobbleResult result =
         submit("submit-listens", payloadJson(requests.size() == 1 ? "single" : "import", listens), abort);
 
-    if (result == LastfmScrobbleResult::SUCCESS && requests.size() == 1)
-        LFM_INFO("ListenBrainz scrobble OK: " << requests.front().track.artist.c_str() << " - "
-                                              << requests.front().track.title.c_str());
-    else if (result == LastfmScrobbleResult::SUCCESS)
-        LFM_INFO("ListenBrainz scrobble batch OK: count=" << (unsigned)requests.size());
+    if (result == ScrobbleResult::SUCCESS && requests.size() == 1)
+        FS_INFO("ListenBrainz scrobble OK: " << requests.front().track.artist.c_str() << " - "
+                                             << requests.front().track.title.c_str());
+    else if (result == ScrobbleResult::SUCCESS)
+        FS_INFO("ListenBrainz scrobble batch OK: count=" << (unsigned)requests.size());
 
     return result;
 }

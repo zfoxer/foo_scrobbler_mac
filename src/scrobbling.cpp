@@ -10,7 +10,7 @@
 #include "lastfm_state.h"
 #include "listenbrainz.h"
 
-static LastfmScrobbler& lastfmScrobbler()
+static ScrobblePipeline& lastfmScrobbler()
 {
     return LastfmCore::instance().scrobbler();
 }
@@ -20,47 +20,47 @@ bool scrobblingAnyAuthenticated()
     return lastfmIsAuthenticated() || listenbrainzIsAuthenticated();
 }
 
-bool scrobblingOnNowPlaying(const LastfmTrackInfo& track)
+bool scrobblingOnNowPlaying(const TrackInfo& track)
 {
     const bool sent = lastfmScrobbler().onNowPlaying(track);
-    LastfmScrobbler* listenbrainz = listenbrainzScrobbler();
+    ScrobblePipeline* listenbrainz = listenbrainzScrobbler();
     return (listenbrainz && listenbrainz->onNowPlaying(track)) || sent;
 }
 
-bool scrobblingSendNowPlayingOnly(const LastfmTrackInfo& track)
+bool scrobblingSendNowPlayingOnly(const TrackInfo& track)
 {
     const bool sent = lastfmScrobbler().sendNowPlayingOnly(track);
-    LastfmScrobbler* listenbrainz = listenbrainzScrobbler();
+    ScrobblePipeline* listenbrainz = listenbrainzScrobbler();
     return (listenbrainz && listenbrainz->sendNowPlayingOnly(track)) || sent;
 }
 
 void scrobblingRemoveNowPlaying()
 {
     lastfmScrobbler().removeNowPlayingStatus();
-    if (LastfmScrobbler* listenbrainz = listenbrainzScrobbler())
+    if (ScrobblePipeline* listenbrainz = listenbrainzScrobbler())
         listenbrainz->removeNowPlayingStatus();
 }
 
-std::uint64_t scrobblingQueue(const LastfmTrackInfo& track, double playbackSeconds, std::time_t startWallclock)
+std::uint64_t scrobblingQueue(const TrackInfo& track, double playbackSeconds, std::time_t startWallclock)
 {
     const std::uint64_t id = lastfmScrobbler().queueScrobble(track, playbackSeconds, startWallclock, true);
-    LastfmScrobbler* listenbrainz = listenbrainzScrobbler();
+    ScrobblePipeline* listenbrainz = listenbrainzScrobbler();
     const std::uint64_t listenbrainzId =
         listenbrainz ? listenbrainz->queueScrobble(track, playbackSeconds, startWallclock, true, id) : 0;
     return id ? id : listenbrainzId;
 }
 
-void scrobblingRefreshPending(std::uint64_t id, const LastfmTrackInfo& track)
+void scrobblingRefreshPending(std::uint64_t id, const TrackInfo& track)
 {
     lastfmScrobbler().refreshPendingMetadata(id, track);
-    if (LastfmScrobbler* listenbrainz = listenbrainzScrobbler())
+    if (ScrobblePipeline* listenbrainz = listenbrainzScrobbler())
         listenbrainz->refreshPendingMetadata(id, track);
 }
 
 void scrobblingRetry()
 {
     lastfmScrobbler().retryAsync();
-    if (LastfmScrobbler* listenbrainz = listenbrainzScrobbler())
+    if (ScrobblePipeline* listenbrainz = listenbrainzScrobbler())
         listenbrainz->retryAsync();
 }
 

@@ -1,5 +1,5 @@
 //
-//  lastfm_menu.h
+//  scrobbling_menu.h
 //  foo_scrobbler_mac
 //
 //  (c) 2025-2026 by Konstantinos Kyriakopoulos
@@ -9,7 +9,7 @@
 
 #include <foobar2000/SDK/foobar2000.h>
 
-class LastfmMenu : public mainmenu_commands
+class ScrobblingMenu : public mainmenu_commands
 {
   public:
     enum

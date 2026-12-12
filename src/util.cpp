@@ -1,11 +1,11 @@
 //
-//  lastfm_util.cpp
+//  util.cpp
 //  foo_scrobbler_mac
 //
 //  (c) 2025-2026 by Konstantinos Kyriakopoulos
 //
 
-#include "lastfm_util.h"
+#include "util.h"
 #include "debug.h"
 
 #include <string>
@@ -14,7 +14,12 @@
 #include <cstring>
 #include <optional>
 
-namespace lastfm
+#if defined(_WIN32)
+#include <windows.h>
+#include <shellapi.h>
+#endif
+
+namespace foo_scrobbler
 {
 namespace util
 {
@@ -389,6 +394,25 @@ std::string urlEncode(const std::string& value)
     return out;
 }
 
+void openBrowserUrl(const std::string& url)
+{
+#if defined(__APPLE__)
+    if (url.find('"') != std::string::npos)
+        return;
+    std::string cmd = "open \"" + url + "\"";
+    std::system(cmd.c_str());
+#elif defined(_WIN32)
+    ShellExecuteA(nullptr, "open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+#elif defined(__linux__)
+    if (url.find('"') != std::string::npos)
+        return;
+    std::string cmd = "xdg-open \"" + url + "\" >/dev/null 2>&1 &";
+    std::system(cmd.c_str());
+#else
+    FS_INFO("Open manually: (url omitted)");
+#endif
+}
+
 bool httpRequestToString(const char* method, const char* url, pfc::string8& outBody, std::string& outError,
                          abort_callback& abort, const std::vector<std::string>& headers)
 {
@@ -413,7 +437,7 @@ bool httpRequestToString(const char* method, const char* url, pfc::string8& outB
         for (const auto& header : headers)
             req->add_header(header.c_str());
 
-        LFM_DEBUG("HTTP " << method << " " << redact_url_for_log(url).c_str());
+        FS_DEBUG("HTTP " << method << " " << redact_url_for_log(url).c_str());
 
         file::ptr stream = req->run_ex(url, abort);
         return readHttpStreamToString(stream, outBody, outError, abort);
@@ -421,7 +445,7 @@ bool httpRequestToString(const char* method, const char* url, pfc::string8& outB
     catch (const std::exception& e)
     {
         outError = e.what() ? e.what() : "HTTP exception";
-        LFM_DEBUG("HTTP exception: " << (outError.empty() ? "(empty)" : outError.c_str()));
+        FS_DEBUG("HTTP exception: " << (outError.empty() ? "(empty)" : outError.c_str()));
         return false;
     }
 }
@@ -462,7 +486,7 @@ bool httpPostFormToString(const char* url, const std::string& formBody, pfc::str
             return false;
         }
 
-        LFM_DEBUG("HTTP POST " << redact_url_for_log(url).c_str() << " bodyBytes=" << formBody.size());
+        FS_DEBUG("HTTP POST " << redact_url_for_log(url).c_str() << " bodyBytes=" << formBody.size());
 
         post->set_post_data(formBody.data(), formBody.size(), contentType);
         file::ptr stream = post->run_ex(url, abort);
@@ -471,7 +495,7 @@ bool httpPostFormToString(const char* url, const std::string& formBody, pfc::str
     catch (const std::exception& e)
     {
         outError = e.what() ? e.what() : "HTTP exception";
-        LFM_DEBUG("HTTP POST form exception: " << (outError.empty() ? "(empty)" : outError.c_str()));
+        FS_DEBUG("HTTP POST form exception: " << (outError.empty() ? "(empty)" : outError.c_str()));
         return false;
     }
 }
@@ -842,4 +866,4 @@ LastfmApiErrorInfo extractLastfmApiError(const char* body)
 }
 
 } // namespace util
-} // namespace lastfm
+} // namespace foo_scrobbler

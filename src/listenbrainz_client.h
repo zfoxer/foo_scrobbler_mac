@@ -10,7 +10,7 @@
 #include <mutex>
 #include <string>
 
-#include "lastfm_scrobble_api.h"
+#include "scrobble_api.h"
 
 enum class ListenBrainzTokenCheck
 {
@@ -31,17 +31,17 @@ class ListenBrainzClient final : public IScrobbleApi
 
     bool isAuthenticated() const override;
     bool isSuspended() const override;
-    LastfmScrobbleResult updateNowPlaying(const LastfmTrackInfo& track, abort_callback& abort) override;
-    LastfmScrobbleResult removeNowPlaying(abort_callback& abort) override;
-    LastfmScrobbleResult scrobble(const LastfmTrackInfo& track, double playbackSeconds, std::time_t startTimestamp,
-                                  abort_callback& abort, LastfmTrackOutcome* outOutcome) override;
-    LastfmScrobbleResult scrobbleBatch(const std::vector<LastfmScrobbleRequest>& requests, abort_callback& abort,
-                                       std::vector<LastfmTrackOutcome>* outPerTrack) override;
+    ScrobbleResult updateNowPlaying(const TrackInfo& track, abort_callback& abort) override;
+    ScrobbleResult removeNowPlaying(abort_callback& abort) override;
+    ScrobbleResult scrobble(const TrackInfo& track, double playbackSeconds, std::time_t startTimestamp,
+                            abort_callback& abort, TrackOutcome* outOutcome) override;
+    ScrobbleResult scrobbleBatch(const std::vector<ScrobbleRequest>& requests, abort_callback& abort,
+                                 std::vector<TrackOutcome>* outPerTrack) override;
     void logout() override;
     std::string sessionError() const override;
 
   private:
-    LastfmScrobbleResult submit(const char* path, const std::string& json, abort_callback& abort, int quietCode = 0);
+    ScrobbleResult submit(const char* path, const std::string& json, abort_callback& abort, int quietCode = 0);
 
     mutable std::mutex errorMutex;
     std::string authError;

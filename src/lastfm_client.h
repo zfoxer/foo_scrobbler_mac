@@ -12,8 +12,8 @@
 #include <vector>
 
 #include "lastfm_auth_api.h"
-#include "lastfm_track_info.h"
-#include "lastfm_scrobble_result.h"
+#include "track_info.h"
+#include "scrobble_result.h"
 #include "lastfm_web_api.h"
 
 class LastfmClient final : public ILastfmAuthApi, public IScrobbleApi
@@ -31,12 +31,12 @@ class LastfmClient final : public ILastfmAuthApi, public IScrobbleApi
     bool isSuspended() const override;
 
     // Web API (thin wrappers)
-    LastfmScrobbleResult updateNowPlaying(const LastfmTrackInfo& track, abort_callback& abort) override;
-    LastfmScrobbleResult removeNowPlaying(abort_callback& abort) override;
-    LastfmScrobbleResult scrobble(const LastfmTrackInfo& track, double playbackSeconds, std::time_t startTimestamp,
-                                  abort_callback& abort, LastfmTrackOutcome* outOutcome = nullptr) override;
-    LastfmScrobbleResult scrobbleBatch(const std::vector<LastfmScrobbleRequest>& requests, abort_callback& abort,
-                                       std::vector<LastfmTrackOutcome>* outPerTrack = nullptr) override;
+    ScrobbleResult updateNowPlaying(const TrackInfo& track, abort_callback& abort) override;
+    ScrobbleResult removeNowPlaying(abort_callback& abort) override;
+    ScrobbleResult scrobble(const TrackInfo& track, double playbackSeconds, std::time_t startTimestamp,
+                            abort_callback& abort, TrackOutcome* outOutcome = nullptr) override;
+    ScrobbleResult scrobbleBatch(const std::vector<ScrobbleRequest>& requests, abort_callback& abort,
+                                 std::vector<TrackOutcome>* outPerTrack = nullptr) override;
     bool get(const std::string& query, pfc::string8& outBody, abort_callback& abort);
 
     // ILastfmAuthApi

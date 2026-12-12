@@ -1,5 +1,5 @@
 //
-//  lastfm_queue.h
+//  scrobble_queue.h
 //  foo_scrobbler_mac
 //
 //  (c) 2025-2026 by Konstantinos Kyriakopoulos
@@ -16,9 +16,9 @@
 #include <string>
 #include <vector>
 
-#include "lastfm_scrobble_api.h"
+#include "scrobble_api.h"
 
-class LastfmQueue
+class ScrobbleQueue
 {
   public:
     static constexpr const char* QUEUE_VERSION = "#FSQ2";
@@ -31,8 +31,7 @@ class LastfmQueue
         cfg_int& dayStamp;
     };
 
-    LastfmQueue(IScrobbleApi& client, Store store, std::function<void()> onInvalidSession);
-    static Store defaultStore();
+    ScrobbleQueue(IScrobbleApi& client, Store store, std::function<void()> onInvalidSession);
 
     void setShuttingDownFlag(std::atomic<bool>* flag)
     {
@@ -40,10 +39,10 @@ class LastfmQueue
     }
 
     // Called when metadata changes before submit
-    void refreshPendingScrobbleMetadata(std::uint64_t id, const LastfmTrackInfo& track);
+    void refreshPendingScrobbleMetadata(std::uint64_t id, const TrackInfo& track);
 
     // Queue a scrobble for retry
-    std::uint64_t queueScrobbleForRetry(const LastfmTrackInfo& track, double playbackSeconds, bool refreshOnSubmit,
+    std::uint64_t queueScrobbleForRetry(const TrackInfo& track, double playbackSeconds, bool refreshOnSubmit,
                                         std::time_t startTimestamp, std::uint64_t id = 0);
 
     // Retry logic
@@ -99,8 +98,8 @@ class LastfmQueue
     static std::string escapeField(const std::string& in);
     static std::string unescapeField(const std::string& in);
     static std::string serializeScrobble(const QueuedScrobble& q);
-    static RetryUpdate makeFailureRetryUpdate(const QueuedScrobble& q, LastfmScrobbleResult result,
-                                              std::time_t nowSchedule, const IScrobbleApi& client);
+    static RetryUpdate makeFailureRetryUpdate(const QueuedScrobble& q, ScrobbleResult result, std::time_t nowSchedule,
+                                              const IScrobbleApi& client);
 
     static DispatchOutcome
     dispatchAndBuildRetryUpdates(const std::vector<QueuedScrobble>& snapshot, unsigned maxToAttempt,

@@ -8,7 +8,7 @@
 #include "lastfm_stats.h"
 #include "lastfm_core.h"
 #include "lastfm_state.h"
-#include "lastfm_util.h"
+#include "util.h"
 
 #include <foobar2000/SDK/foobar2000.h>
 
@@ -22,7 +22,7 @@
 
 namespace
 {
-using JsonValue = lastfm::util::json::Value;
+using JsonValue = foo_scrobbler::util::json::Value;
 
 static const char* const TOP_METHODS[][2] = {{"user.getTopArtists", "topartists.artist"},
                                              {"user.getTopAlbums", "topalbums.album"},
@@ -89,8 +89,9 @@ static std::vector<const JsonValue*> list(const JsonValue& root, const char* pat
 static int call(const std::string& user, const std::string& query, JsonValue& root, std::string& message)
 {
     pfc::string8 body;
-    if (!LastfmCore::instance().client().get("&user=" + lastfm::util::urlEncode(user) + query, body, taskAbort()) ||
-        !lastfm::util::json::parse(body.c_str(), root))
+    if (!LastfmCore::instance().client().get("&user=" + foo_scrobbler::util::urlEncode(user) + query, body,
+                                             taskAbort()) ||
+        !foo_scrobbler::util::json::parse(body.c_str(), root))
     {
         message = "Could not reach Last.fm.";
         return -1;
@@ -174,7 +175,7 @@ static std::vector<LastfmStatsRow> fetch(int tab, int period, const std::string&
 
     proRequired = code == 33;
     if (code == 29 && now >= retryAfter)
-        retryAfter = now + LastfmQueue::drainCooldown().count();
+        retryAfter = now + ScrobbleQueue::drainCooldown().count();
     if (code)
         rows = {{code == 33   ? "Statistics need Pro on the Last.fm account that owns the API key. "
                                 "Scrobbling is not affected."

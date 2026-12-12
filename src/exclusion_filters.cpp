@@ -1,13 +1,13 @@
 //
-//  lastfm_exclusion_filters.cpp
+//  exclusion_filters.cpp
 //  foo_scrobbler_mac
 //
 //  (c) 2025-2026 by Konstantinos Kyriakopoulos
 //
 
-#include "lastfm_exclusion_filters.h"
+#include "exclusion_filters.h"
 #include "debug.h"
-#include "lastfm_settings.h"
+#include "settings.h"
 
 #include <pfc/SmartStrStr.h>
 
@@ -65,7 +65,7 @@ class TextOrRegexFilter
         {
             if (remaining_.compare_exchange_weak(r, r - 1, std::memory_order_relaxed))
             {
-                LFM_DEBUG("Excluded by " << what_ << " filter: " << value.c_str());
+                FS_DEBUG("Excluded by " << what_ << " filter: " << value.c_str());
                 return;
             }
         }
@@ -171,7 +171,7 @@ class TextOrRegexFilter
             }
             catch (const std::regex_error&)
             {
-                LFM_INFO("Exclude " << what_ << ": invalid regex ignored: " << entry.c_str());
+                FS_INFO("Exclude " << what_ << ": invalid regex ignored: " << entry.c_str());
             }
         }
     }
@@ -205,13 +205,13 @@ static bool hasNonWhitespaceOutput(const char* value)
 class TitleFormattingFilter
 {
   public:
-    bool matches(const metadb_handle_ptr& track, const LastfmTrackInfo& evaluated, const file_info* externalInfo)
+    bool matches(const metadb_handle_ptr& track, const TrackInfo& evaluated, const file_info* externalInfo)
     {
         if (!track.is_valid())
             return false;
 
         service_ptr_t<titleformat_object> script;
-        const std::string expr = lastfm::settings::excludedTitleFormatExpression();
+        const std::string expr = foo_scrobbler::settings::excludedTitleFormatExpression();
 
         {
             std::lock_guard<std::mutex> lock(m_);
@@ -260,7 +260,7 @@ class TitleFormattingFilter
 
         static_api_ptr_t<titleformat_compiler> compiler;
         if (!compiler->compile(script_, raw_.c_str()))
-            LFM_INFO("Exclude Title Formatting: invalid expression ignored.");
+            FS_INFO("Exclude Title Formatting: invalid expression ignored.");
     }
 
     void logMatchLimited(const char* value)
@@ -270,7 +270,7 @@ class TitleFormattingFilter
         {
             if (remaining_.compare_exchange_weak(r, r - 1, std::memory_order_relaxed))
             {
-                LFM_DEBUG("Excluded by Title Formatting filter: " << (value ? value : ""));
+                FS_DEBUG("Excluded by Title Formatting filter: " << (value ? value : ""));
                 return;
             }
         }
@@ -286,28 +286,28 @@ static TitleFormattingFilter g_excludeTitleFormatting;
 
 } // namespace
 
-namespace lastfm
+namespace foo_scrobbler
 {
 namespace exclusion_filters
 {
 
 bool isExcludedByTextOrRegexFilters(const std::string& artist, const std::string& title, const std::string& album)
 {
-    const std::string artistRules = lastfm::settings::excludedArtistsPatternList();
+    const std::string artistRules = foo_scrobbler::settings::excludedArtistsPatternList();
     if (!artistRules.empty() && g_excludeArtist.matches(artist, artistRules))
     {
         g_excludeArtist.logMatchLimited(artist);
         return true;
     }
 
-    const std::string titleRules = lastfm::settings::excludedTitlesPatternList();
+    const std::string titleRules = foo_scrobbler::settings::excludedTitlesPatternList();
     if (!titleRules.empty() && g_excludeTitle.matches(title, titleRules))
     {
         g_excludeTitle.logMatchLimited(title);
         return true;
     }
 
-    const std::string albumRules = lastfm::settings::excludedAlbumsPatternList();
+    const std::string albumRules = foo_scrobbler::settings::excludedAlbumsPatternList();
     if (!album.empty() && !albumRules.empty() && g_excludeAlbum.matches(album, albumRules))
     {
         g_excludeAlbum.logMatchLimited(album);
@@ -317,11 +317,11 @@ bool isExcludedByTextOrRegexFilters(const std::string& artist, const std::string
     return false;
 }
 
-bool isExcludedByTitleFormattingFilter(const metadb_handle_ptr& track, const LastfmTrackInfo& evaluated,
+bool isExcludedByTitleFormattingFilter(const metadb_handle_ptr& track, const TrackInfo& evaluated,
                                        const file_info* externalInfo)
 {
     return g_excludeTitleFormatting.matches(track, evaluated, externalInfo);
 }
 
 } // namespace exclusion_filters
-} // namespace lastfm
+} // namespace foo_scrobbler

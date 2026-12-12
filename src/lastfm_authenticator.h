@@ -12,11 +12,9 @@
 
 #include "lastfm_auth_api.h"
 
-class LastfmScrobbler;
+class ScrobblePipeline;
 
-void openBrowserUrl(const std::string& url);
-
-class Authenticator
+class LastfmAuthenticator
 {
   public:
     enum class FlowStatus
@@ -33,7 +31,7 @@ class Authenticator
         Cleared
     };
 
-    Authenticator(ILastfmAuthApi& api, LastfmScrobbler& scrobbler);
+    LastfmAuthenticator(ILastfmAuthApi& api, ScrobblePipeline& scrobbler);
 
     bool startAuth(std::string& outUrl);
     LastfmSessionResult completeAuth(LastfmAuthState& outState);
@@ -52,7 +50,7 @@ class Authenticator
 
   private:
     ILastfmAuthApi& api;
-    LastfmScrobbler& scrobbler;
+    ScrobblePipeline& scrobbler;
     std::atomic<bool> busy{false};
     std::atomic<FlowStatus> status{FlowStatus::Idle};
     std::string authUrl;

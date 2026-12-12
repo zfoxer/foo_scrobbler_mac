@@ -6,26 +6,26 @@
 //
 
 #include "debug.h"
-#include "lastfm_settings.h"
+#include "settings.h"
 
 namespace
 {
-int lastfmLogLevelFromConsoleChoice(int choice)
+int logLevelFromConsoleChoice(int choice)
 {
-    return (choice == lastfm::settings::ConsoleNone)    ? static_cast<int>(LfmLogLevel::OFF)
-           : (choice == lastfm::settings::ConsoleBasic) ? static_cast<int>(LfmLogLevel::INFO)
-                                                        : static_cast<int>(LfmLogLevel::DEBUG_LOG);
+    return (choice == foo_scrobbler::settings::ConsoleNone)    ? static_cast<int>(FsLogLevel::OFF)
+           : (choice == foo_scrobbler::settings::ConsoleBasic) ? static_cast<int>(FsLogLevel::INFO)
+                                                               : static_cast<int>(FsLogLevel::DEBUG_LOG);
 }
 } // namespace
 
-std::atomic<int> lfmLogLevel{static_cast<int>(LfmLogLevel::INFO)};
+std::atomic<int> fsLogLevel{static_cast<int>(FsLogLevel::INFO)};
 
-void lastfmSetLogLevelFromConsoleChoice(int choice)
+void setLogLevelFromConsoleChoice(int choice)
 {
-    lfmLogLevel.store(lastfmLogLevelFromConsoleChoice(choice), std::memory_order_relaxed);
+    fsLogLevel.store(logLevelFromConsoleChoice(choice), std::memory_order_relaxed);
 }
 
-void lastfmSyncLogLevelFromPrefs()
+void syncLogLevelFromPrefs()
 {
-    lastfmSetLogLevelFromConsoleChoice(lastfm::settings::consoleLevel());
+    setLogLevelFromConsoleChoice(foo_scrobbler::settings::consoleLevel());
 }
