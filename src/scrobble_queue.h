@@ -67,6 +67,7 @@ class ScrobbleQueue
         std::string album;
         std::string albumArtist;
         std::string mbid;
+        std::string extraMbids;
         double durationSeconds = 0.0;
         double playbackSeconds = 0.0;
         std::time_t startTimestamp = 0;

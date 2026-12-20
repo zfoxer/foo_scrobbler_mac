@@ -200,6 +200,8 @@ std::string ScrobbleQueue::serializeScrobble(const QueuedScrobble& q)
     out += std::to_string(q.otherErrorCount);
     out += '\t';
     out += escapeField(q.mbid);
+    out += '\t';
+    out += escapeField(q.extraMbids);
     return out;
 }
 
@@ -284,6 +286,7 @@ void ScrobbleQueue::ensureCacheLoadedLocked() const
         q.id = static_cast<std::uint64_t>(std::strtoull(parts[10].c_str(), nullptr, 10));
         q.otherErrorCount = (parts.size() >= 12) ? std::atoi(parts[11].c_str()) : 0;
         q.mbid = (parts.size() >= 13) ? unescapeField(parts[12]) : "";
+        q.extraMbids = (parts.size() >= 14) ? unescapeField(parts[13]) : "";
 
         if (q.otherErrorCount < 0)
             q.otherErrorCount = 0;
@@ -399,6 +402,7 @@ ScrobbleQueue::dispatchSinglesAndBuildRetryUpdates(const std::vector<QueuedScrob
         t.album = q.album;
         t.albumArtist = q.albumArtist;
         t.mbid = q.mbid;
+        t.extraMbids = q.extraMbids;
         t.durationSeconds = q.durationSeconds;
 
         TrackOutcome outcome;
@@ -539,6 +543,7 @@ ScrobbleQueue::dispatchAndBuildRetryUpdates(const std::vector<QueuedScrobble>& s
         request.track.album = q->album;
         request.track.albumArtist = q->albumArtist;
         request.track.mbid = q->mbid;
+        request.track.extraMbids = q->extraMbids;
         request.track.durationSeconds = q->durationSeconds;
         request.playbackSeconds = q->playbackSeconds;
         request.startTimestamp = q->startTimestamp;
@@ -681,6 +686,8 @@ void ScrobbleQueue::refreshPendingScrobbleMetadata(std::uint64_t id, const Track
             it->albumArtist = track.albumArtist;
         if (!track.mbid.empty())
             it->mbid = track.mbid;
+        if (!track.extraMbids.empty())
+            it->extraMbids = track.extraMbids;
         if (track.durationSeconds > 0.0)
             it->durationSeconds = track.durationSeconds;
 
@@ -701,6 +708,7 @@ std::uint64_t ScrobbleQueue::queueScrobbleForRetry(const TrackInfo& track, doubl
     q.album = track.album;
     q.albumArtist = track.albumArtist;
     q.mbid = track.mbid;
+    q.extraMbids = track.extraMbids;
     q.durationSeconds = track.durationSeconds;
     q.playbackSeconds = playbackSeconds;
     q.startTimestamp = startTimestamp;

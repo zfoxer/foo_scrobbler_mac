@@ -149,6 +149,7 @@ class PlaybackTracker : public play_callback_static
     service_ptr_t<titleformat_object> titleTf_;
     service_ptr_t<titleformat_object> albumTf_;
     service_ptr_t<titleformat_object> mbidTf_;
+    service_ptr_t<titleformat_object> extraMbidsTf_;
     service_ptr_t<titleformat_object> fallbackArtistTf_;
 
     std::string cachedArtistTfExpr_;

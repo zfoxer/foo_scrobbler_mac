@@ -15,6 +15,7 @@ struct TrackInfo
     std::string title;
     std::string album;
     std::string mbid;
+    std::string extraMbids;
     std::string albumArtist;
     double durationSeconds = 0.0;
 };

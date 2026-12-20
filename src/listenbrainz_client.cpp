@@ -106,6 +106,31 @@ bool isUuid(const std::string& value)
     return true;
 }
 
+std::string extraMbidsJson(const std::string& packed)
+{
+    const char* const keys[] = {"release_mbid", "release_group_mbid", "track_mbid", "artist_mbids", "work_mbids"};
+    std::string ids[5], token, json;
+    std::size_t field = 0;
+    for (const char c : packed + "|")
+    {
+        if (std::isxdigit((unsigned char)c) || c == '-')
+        {
+            token += c;
+            continue;
+        }
+
+        if (field < 5 && isUuid(token) && (field >= 3 || ids[field].empty()))
+            ids[field] += (ids[field].empty() ? "" : ",") + jsonString(token);
+        token.clear();
+        field += c == '|';
+    }
+
+    for (std::size_t i = 0; i < 5; ++i)
+        if (!ids[i].empty())
+            json += std::string("\"") + keys[i] + "\":" + (i >= 3 ? "[" + ids[i] + "]" : ids[i]) + ",";
+    return json;
+}
+
 std::string listenJson(const TrackInfo& track, std::time_t listenedAt)
 {
     std::string json = "{";
@@ -117,7 +142,7 @@ std::string listenJson(const TrackInfo& track, std::time_t listenedAt)
     if (!track.album.empty())
         json += ",\"release_name\":" + jsonString(track.album);
 
-    json += ",\"additional_info\":{";
+    json += ",\"additional_info\":{" + extraMbidsJson(track.extraMbids);
     if (isUuid(track.mbid))
         json += "\"recording_mbid\":" + jsonString(track.mbid) + ",";
 

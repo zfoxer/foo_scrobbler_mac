@@ -98,6 +98,13 @@ void PlaybackTracker::recompileTfIfNeeded()
 
     if (!fallbackArtistTf_.is_valid())
         compiler->compile_safe(fallbackArtistTf_, "[%Artist%]");
+
+    if (!extraMbidsTf_.is_valid())
+        compiler->compile_safe(extraMbidsTf_, "[$if2(%musicbrainz_albumid%,%musicbrainz album id%)|"
+                                              "$if2(%musicbrainz_releasegroupid%,%musicbrainz release group id%)|"
+                                              "$if2(%musicbrainz_releasetrackid%,%musicbrainz release track id%)|"
+                                              "$if2(%musicbrainz_artistid%,%musicbrainz artist id%)|"
+                                              "$if2(%musicbrainz_workid%,%musicbrainz work id%)]");
 }
 
 void PlaybackTracker::fillTrackInfoFromTf(const metadb_handle_ptr& track, TrackInfo& out)
@@ -109,6 +116,9 @@ void PlaybackTracker::fillTrackInfoFromTf(const metadb_handle_ptr& track, TrackI
     out.album = evalTitleFormat(track, albumTf_);
     out.albumArtist = evalTitleFormat(track, albumArtistTf_);
     out.mbid = evalTitleFormat(track, mbidTf_);
+    if (out.mbid.empty() && mbidTf_.is_valid() && track.is_valid())
+        out.mbid = foo_scrobbler::util::mp3RecordingMbid(track->get_path());
+    out.extraMbids = evalTitleFormat(track, extraMbidsTf_);
 
     applyVariousArtistsRule(out.albumArtist);
 
@@ -257,7 +267,7 @@ void PlaybackTracker::refreshCurrentFileMetadata(bool allowDispatch)
 
     const bool changed = refreshed.artist != current.artist || refreshed.title != current.title ||
                          refreshed.album != current.album || refreshed.albumArtist != current.albumArtist ||
-                         refreshed.mbid != current.mbid;
+                         refreshed.mbid != current.mbid || refreshed.extraMbids != current.extraMbids;
     if (!changed)
         return;
 
@@ -266,6 +276,7 @@ void PlaybackTracker::refreshCurrentFileMetadata(bool allowDispatch)
     current.album = refreshed.album;
     current.albumArtist = refreshed.albumArtist;
     current.mbid = refreshed.mbid;
+    current.extraMbids = refreshed.extraMbids;
 
     const bool hasRequiredMetadata = !current.artist.empty() && !current.title.empty();
     if (local.state == LocalScrobbleState::WaitingForMetadata && hasRequiredMetadata)
