@@ -219,25 +219,11 @@ bool PlaybackTracker::nowPlayingAllowed()
 void PlaybackTracker::reconcileNowPlaying(NowPlayingSync sync)
 {
     if (!nowPlayingAllowed())
-    {
-        hideNowPlaying();
-        return;
-    }
-
-    if (nowPlayingActive && sync == NowPlayingSync::IfNeeded)
-        return;
-
-    nowPlayingActive =
-        sync == NowPlayingSync::TrackStart ? scrobblingOnNowPlaying(current) : scrobblingSendNowPlayingOnly(current);
-}
-
-void PlaybackTracker::hideNowPlaying()
-{
-    if (!nowPlayingActive)
-        return;
-
-    nowPlayingActive = false;
-    scrobblingRemoveNowPlaying();
+        scrobblingRemoveNowPlaying();
+    else if (sync == NowPlayingSync::TrackStart)
+        scrobblingOnNowPlaying(current);
+    else
+        scrobblingSendNowPlayingOnly(current, sync == NowPlayingSync::Resend);
 }
 
 bool PlaybackTracker::trackIsExcluded(const TrackInfo& track, const file_info* externalInfo)
@@ -448,7 +434,7 @@ void PlaybackTracker::on_playback_stop(play_control::t_stop_reason reason)
     submitDynamicPendingIfAny();
     submitLocalScrobbleIfNeeded(false);
     if (reason != play_control::stop_reason_shutting_down && reason != play_control::stop_reason_starting_another)
-        hideNowPlaying();
+        scrobblingRemoveNowPlaying();
     scrobblingRetry();
     resetState();
 }

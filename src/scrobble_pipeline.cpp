@@ -49,19 +49,22 @@ ScrobblePipeline::~ScrobblePipeline()
     shutdown();
 }
 
-bool ScrobblePipeline::sendNowPlayingOnly(const TrackInfo& track)
+void ScrobblePipeline::sendNowPlayingOnly(const TrackInfo& track, bool resend)
 {
     if (core_api::is_shutting_down() || shuttingDown.load(std::memory_order_acquire))
-        return false;
+        return;
 
     if (!client.isAuthenticated() || client.isSuspended())
-        return false;
+    {
+        removeNowPlayingStatus();
+        return;
+    }
 
-    if (foo_scrobbler::settings::disableNowPlaying())
-        return false;
+    if (foo_scrobbler::settings::disableNowPlaying() || (nowPlayingShown && !resend))
+        return;
 
     worker.postNowPlaying(track);
-    return true;
+    nowPlayingShown = true;
 }
 
 void ScrobblePipeline::removeNowPlayingStatus()
@@ -69,7 +72,7 @@ void ScrobblePipeline::removeNowPlayingStatus()
     if (core_api::is_shutting_down() || shuttingDown.load(std::memory_order_acquire))
         return;
 
-    if (!client.isAuthenticated())
+    if (!std::exchange(nowPlayingShown, false) || !client.isAuthenticated())
         return;
 
     worker.postNowPlaying(TrackInfo{});
@@ -95,26 +98,26 @@ void ScrobblePipeline::dispatchRetryIfDue(const char* reasonTag)
         worker.postDrain();
 }
 
-bool ScrobblePipeline::onNowPlaying(const TrackInfo& track)
+void ScrobblePipeline::onNowPlaying(const TrackInfo& track)
 {
     if (core_api::is_shutting_down() || shuttingDown.load(std::memory_order_acquire))
-        return false;
+        return;
 
     // Hard opt-out: NP disabled by prefs
     if (foo_scrobbler::settings::disableNowPlaying())
     {
         FS_DEBUG(client.name() << " NowPlaying disabled by prefs.");
-        return false;
+        return;
     }
 
     // Retry queue first (if authenticated), then do Now Playing.
     dispatchRetryIfDue("onNowPlaying");
 
     if (!client.isAuthenticated() || client.isSuspended())
-        return false;
+        return;
 
     worker.postNowPlaying(track);
-    return true;
+    nowPlayingShown = true;
 }
 
 void ScrobblePipeline::refreshPendingMetadata(std::uint64_t id, const TrackInfo& track)

@@ -8,6 +8,7 @@
 #include "lastfm_authenticator.h"
 #include "scrobble_pipeline.h"
 #include "lastfm_state.h"
+#include "settings.h"
 #include "util.h"
 #include "debug.h"
 
@@ -28,6 +29,7 @@ static void onAuthenticated(ScrobblePipeline& scrobbler, const LastfmAuthState& 
         lastfmSetQueueOwnerUsername(state.username.c_str());
     }
 
+    scrobblingSetPaused(ScrobbleService::Lastfm, false);
     lastfmSetAuthState(state);
 
     scrobbler.onAuthenticationRecovered();

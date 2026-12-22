@@ -197,7 +197,7 @@ bool ListenBrainzClient::isAuthenticated() const
 
 bool ListenBrainzClient::isSuspended() const
 {
-    return scrobblingIsPaused();
+    return scrobblingIsPaused(ScrobbleService::ListenBrainz);
 }
 
 ScrobbleResult ListenBrainzClient::submit(const char* path, const std::string& json, abort_callback& abort,

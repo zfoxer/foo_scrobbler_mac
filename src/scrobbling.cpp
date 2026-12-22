@@ -9,6 +9,7 @@
 #include "lastfm_core.h"
 #include "lastfm_state.h"
 #include "listenbrainz.h"
+#include "settings.h"
 
 static ScrobblePipeline& lastfmScrobbler()
 {
@@ -20,18 +21,24 @@ bool scrobblingAnyAuthenticated()
     return lastfmIsAuthenticated() || listenbrainzIsAuthenticated();
 }
 
-bool scrobblingOnNowPlaying(const TrackInfo& track)
+bool scrobblingIsPaused()
 {
-    const bool sent = lastfmScrobbler().onNowPlaying(track);
-    ScrobblePipeline* listenbrainz = listenbrainzScrobbler();
-    return (listenbrainz && listenbrainz->onNowPlaying(track)) || sent;
+    return scrobblingAnyAuthenticated() && (!lastfmIsAuthenticated() || scrobblingIsPaused(ScrobbleService::Lastfm)) &&
+           (!listenbrainzIsAuthenticated() || scrobblingIsPaused(ScrobbleService::ListenBrainz));
 }
 
-bool scrobblingSendNowPlayingOnly(const TrackInfo& track)
+void scrobblingOnNowPlaying(const TrackInfo& track)
 {
-    const bool sent = lastfmScrobbler().sendNowPlayingOnly(track);
-    ScrobblePipeline* listenbrainz = listenbrainzScrobbler();
-    return (listenbrainz && listenbrainz->sendNowPlayingOnly(track)) || sent;
+    lastfmScrobbler().onNowPlaying(track);
+    if (ScrobblePipeline* listenbrainz = listenbrainzScrobbler())
+        listenbrainz->onNowPlaying(track);
+}
+
+void scrobblingSendNowPlayingOnly(const TrackInfo& track, bool resend)
+{
+    lastfmScrobbler().sendNowPlayingOnly(track, resend);
+    if (ScrobblePipeline* listenbrainz = listenbrainzScrobbler())
+        listenbrainz->sendNowPlayingOnly(track, resend);
 }
 
 void scrobblingRemoveNowPlaying()

@@ -68,6 +68,11 @@ DECLARE_STRING_SETTING(excludedCommentTemplateValueList, setExcludedCommentTempl
 
 } // namespace foo_scrobbler::settings
 
-bool scrobblingIsPaused();
-void scrobblingPause();
-void scrobblingResume();
+enum class ScrobbleService
+{
+    Lastfm = 1,
+    ListenBrainz = 2
+};
+
+bool scrobblingIsPaused(ScrobbleService service);
+void scrobblingSetPaused(ScrobbleService service, bool paused);

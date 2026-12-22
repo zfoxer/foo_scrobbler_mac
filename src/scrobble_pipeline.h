@@ -25,8 +25,8 @@ class ScrobblePipeline
     ~ScrobblePipeline();
 
     void shutdown();
-    bool onNowPlaying(const TrackInfo& track);
-    bool sendNowPlayingOnly(const TrackInfo& track);
+    void onNowPlaying(const TrackInfo& track);
+    void sendNowPlayingOnly(const TrackInfo& track, bool resend);
     void removeNowPlayingStatus();
     void refreshPendingMetadata(std::uint64_t id, const TrackInfo& track);
 
@@ -57,4 +57,5 @@ class ScrobblePipeline
     ScrobbleWorker worker; //  Kepp the order for proper destruction later.
     std::atomic<bool> invalidSessionHandled{false};
     std::atomic<bool> shuttingDown{false};
+    bool nowPlayingShown = false;
 };

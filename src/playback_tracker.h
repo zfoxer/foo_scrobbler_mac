@@ -125,7 +125,6 @@ class PlaybackTracker : public play_callback_static
     void updateListeningClock(ListenClock& clock, double time, bool blocked);
     bool nowPlayingAllowed();
     void reconcileNowPlaying(NowPlayingSync sync);
-    void hideNowPlaying();
 
     std::time_t startWallclock = 0;
     bool isPlaying = false;
@@ -133,7 +132,6 @@ class PlaybackTracker : public play_callback_static
     PlaybackChannel channel = PlaybackChannel::None;
     bool currentFooScrobblerTagAllows = true;
     bool fooScrobblerTagBlockLogged = false;
-    bool nowPlayingActive = false;
     bool nowPlayingEligible = false;
     bool playbackPaused = false;
 

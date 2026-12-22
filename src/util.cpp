@@ -61,6 +61,8 @@ static bool readHttpStreamToString(file::ptr stream, pfc::string8& outBody, std:
     {
         line.reset();
         stream->read_string_raw(line, abort);
+        if (line.is_empty())
+            return !outBody.is_empty();
         outBody += line;
     }
 

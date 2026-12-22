@@ -12,7 +12,7 @@
 
 bool LastfmClient::isSuspended() const
 {
-    return scrobblingIsPaused();
+    return scrobblingIsPaused(ScrobbleService::Lastfm);
 }
 
 bool LastfmClient::isAuthenticated() const

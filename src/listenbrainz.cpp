@@ -7,6 +7,7 @@
 
 #include "listenbrainz.h"
 #include "listenbrainz_client.h"
+#include "settings.h"
 #include "util.h"
 #include "scrobble_pipeline.h"
 #include "debug.h"
@@ -96,6 +97,7 @@ static void finishAuthentication(const std::string& token, const std::string& us
     cfgListenBrainzUsername.set(user.c_str());
     flow.store(ListenBrainzFlow::Idle);
     FS_INFO("ListenBrainz authentication complete. User: " << user.c_str());
+    scrobblingSetPaused(ScrobbleService::ListenBrainz, false);
 
     ScrobblePipeline* scrobbler = listenbrainzScrobbler();
     const pfc::string8 owner = cfgListenBrainzQueueOwner.get();

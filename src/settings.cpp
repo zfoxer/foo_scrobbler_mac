@@ -237,39 +237,33 @@ void setTreatVariousArtistsAsEmpty(bool enabled)
 static const GUID GUID_CFG_SCROBBLING_PAUSED = {
     0xe09c5dbb, 0x8040, 0x4a89, {0x98, 0xc8, 0x0e, 0x0e, 0x42, 0x27, 0xcb, 0x56}};
 
+static const GUID GUID_CFG_PAUSED_SERVICES = {
+    0xc82a98d6, 0x1165, 0x43d0, {0x8d, 0xb7, 0xc3, 0x71, 0xf7, 0xe6, 0xb8, 0x08}};
+
 static cfg_bool cfgScrobblingPaused(GUID_CFG_SCROBBLING_PAUSED, false);
+static cfg_int cfgPausedServices(GUID_CFG_PAUSED_SERVICES, -1);
 static std::mutex pauseMutex;
 
-bool scrobblingIsPaused()
+static int pausedServicesLocked()
+{
+    const int services = static_cast<int>(cfgPausedServices.get());
+    return services >= 0 ? services : cfgScrobblingPaused.get() ? 3 : 0;
+}
+
+bool scrobblingIsPaused(ScrobbleService service)
 {
     std::lock_guard<std::mutex> lock(pauseMutex);
-    return cfgScrobblingPaused.get();
+    return pausedServicesLocked() & static_cast<int>(service);
 }
 
-void scrobblingResume()
+void scrobblingSetPaused(ScrobbleService service, bool paused)
 {
-    FS_DEBUG("Clearing suspend state.");
-
     {
         std::lock_guard<std::mutex> lock(pauseMutex);
-        cfgScrobblingPaused.set(false);
+        const int bit = static_cast<int>(service);
+        cfgPausedServices.set(paused ? pausedServicesLocked() | bit : pausedServicesLocked() & ~bit);
     }
 
-    pfc::string_formatter f;
-    f << "Suspended=" << (scrobblingIsPaused() ? "yes" : "no");
-    FS_INFO(f.c_str());
-}
-
-void scrobblingPause()
-{
-    FS_DEBUG("Suspending current user.");
-
-    {
-        std::lock_guard<std::mutex> lock(pauseMutex);
-        cfgScrobblingPaused.set(true);
-    }
-
-    pfc::string_formatter f;
-    f << "Suspended=" << (scrobblingIsPaused() ? "yes" : "no");
-    FS_INFO(f.c_str());
+    FS_INFO((service == ScrobbleService::Lastfm ? "Last.fm" : "ListenBrainz")
+            << " suspended=" << (paused ? "yes" : "no"));
 }
