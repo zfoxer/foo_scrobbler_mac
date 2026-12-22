@@ -74,6 +74,16 @@ static std::string date(std::time_t time, const char* format)
     return out;
 }
 
+static std::string midnight(std::time_t now, int years, int days)
+{
+    std::tm local = localTime(now);
+    local.tm_year += years;
+    local.tm_mday += days;
+    local.tm_hour = local.tm_min = local.tm_sec = 0;
+    local.tm_isdst = -1;
+    return std::to_string(std::mktime(&local));
+}
+
 static std::string urlPart(const std::string& value)
 {
     std::string out;
@@ -119,6 +129,7 @@ static std::vector<LastfmStatsRow> fetch(int tab, int period, const std::string&
     std::string message;
     JsonValue root;
 
+    long long plays = 0;
     int code = proRequired ? 33 : now < retryAfter ? 29 : 0;
     if (!code && !tab)
     {
@@ -127,7 +138,7 @@ static std::vector<LastfmStatsRow> fetch(int tab, int period, const std::string&
         {
             const long long since = std::atoll(text(root, "user.registered.unixtime").c_str());
             const long long days = std::max<long long>((now - since) / 86400, 1);
-            const long long plays = std::atoll(text(root, "user.playcount").c_str());
+            plays = std::atoll(text(root, "user.playcount").c_str());
             const long long tracks = std::max<long long>(std::atoll(text(root, "user.track_count").c_str()), 1);
             char perTrack[32] = {};
             std::snprintf(perTrack, sizeof(perTrack), "%.1f", double(plays) / double(tracks));
@@ -139,26 +150,52 @@ static std::vector<LastfmStatsRow> fetch(int tab, int period, const std::string&
                     {"Tracks", text(root, "user.track_count")},
                     {"Average per day", std::to_string(plays / days)},
                     {"Plays per track", perTrack}};
+            long long eddington = 0, pages = 1;
+            for (int page = 1; !code && page <= pages; ++page)
+            {
+                code = call(user, "&method=user.getTopArtists&limit=200&page=" + std::to_string(page), root, message);
+                pages = std::atoll(text(root, "topartists.@attr.totalPages").c_str());
+                for (const JsonValue* artist : list(root, "topartists.artist"))
+                    if (std::atoll(text(*artist, "playcount").c_str()) > eddington)
+                        ++eddington;
+                    else
+                        pages = 0;
+            }
+            rows.push_back({"Eddington number", std::to_string(eddington)});
+        }
+        if (!code)
             code = call(user, "&method=user.getLovedTracks&limit=1", root, message);
+        if (!code)
+        {
+            rows.push_back({"Loved tracks", text(root, "lovedtracks.@attr.total")});
+            code = call(user, "&method=user.getRecentTracks&limit=1&from=" + midnight(now, 0, 0), root, message);
         }
         if (!code)
         {
-            std::tm midnight = localTime(now);
-            midnight.tm_hour = midnight.tm_min = midnight.tm_sec = 0;
-            midnight.tm_isdst = -1;
-            rows.push_back({"Loved tracks", text(root, "lovedtracks.@attr.total")});
-            code = call(user, "&method=user.getRecentTracks&limit=1&from=" + std::to_string(std::mktime(&midnight)),
+            rows.push_back({"Played today", text(root, "recenttracks.@attr.total")});
+            code = call(user,
+                        "&method=user.getRecentTracks&limit=1&from=" + midnight(now, -1, 0) +
+                            "&to=" + midnight(now, -1, 1),
                         root, message);
         }
         if (!code)
         {
-            rows.push_back({"Today", text(root, "recenttracks.@attr.total")});
+            rows.push_back({"Played this day last year", text(root, "recenttracks.@attr.total")});
             code = call(user, "&method=user.getRecentTracks&limit=10&from=" + std::to_string(now - 7 * 86400), root,
                         message);
         }
         if (!code)
         {
-            rows.push_back({"Last 7 days", text(root, "recenttracks.@attr.total")});
+            rows.push_back({"Played last 7 days", text(root, "recenttracks.@attr.total")});
+            const long long week = std::atoll(rows.back().value.c_str());
+            const long long step = plays < 10000 ? 1000 : 10000;
+            const long long left = step - plays % step;
+            if (week)
+            {
+                const long long eta = (left * 7 + week - 1) / week;
+                rows.push_back({"Next milestone (" + std::to_string(plays + left) + ")",
+                                std::to_string(eta) + (eta == 1 ? " day" : " days")});
+            }
             rows.push_back({});
             for (const JsonValue* track : list(root, "recenttracks.track"))
                 rows.push_back({text(*track, "artist.#text") + " - " + text(*track, "name"),
