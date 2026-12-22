@@ -58,7 +58,6 @@ class ScrobbleQueue
     static bool drainEnabled();
     static std::chrono::seconds drainCooldown();
 
-  private:
     struct QueuedScrobble
     {
         std::uint64_t id = 0;
@@ -76,7 +75,9 @@ class ScrobbleQueue
         int otherErrorCount = 0;
         std::time_t nextRetryTimestamp = 0;
     };
+    std::vector<QueuedScrobble> getPendingScrobbles() const;
 
+  private:
     struct RetryUpdate
     {
         std::uint64_t id = 0;

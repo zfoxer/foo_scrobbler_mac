@@ -122,7 +122,7 @@
     const NSUInteger index = [tableView.tableColumns indexOfObject:column];
     const LastfmStatsRow& item = rows[(size_t)row];
     NSTextField* field =
-        [NSTextField labelWithString:@((index == 0 ? item.rank : index == 1 ? item.text : item.value).c_str())];
+        [NSTextField labelWithString:@((index == 0 ? item.rank : index == 1 ? item.text : item.value).c_str()) ?: @""];
     field.alignment = index == 1 ? NSTextAlignmentNatural : NSTextAlignmentRight;
     field.lineBreakMode = NSLineBreakByTruncatingTail;
     field.allowsExpansionToolTips = YES;

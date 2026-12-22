@@ -836,6 +836,13 @@ std::size_t ScrobbleQueue::getPendingScrobbleCount() const
     return cache_.size();
 }
 
+std::vector<ScrobbleQueue::QueuedScrobble> ScrobbleQueue::getPendingScrobbles() const
+{
+    std::lock_guard<std::mutex> lock(mutex);
+    ensureCacheLoadedLocked();
+    return cache_;
+}
+
 bool ScrobbleQueue::hasDueScrobble(std::time_t now)
 {
     if (dailyBudgetExhausted(store_, {}))

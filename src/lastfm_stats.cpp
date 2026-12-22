@@ -66,11 +66,19 @@ static std::tm localTime(std::time_t time)
     return local;
 }
 
-static std::string date(const JsonValue& node, const char* path, const char* format)
+static std::string date(std::time_t time, const char* format)
 {
-    const std::tm local = localTime(std::atoll(text(node, path).c_str()));
+    const std::tm local = localTime(time);
     char out[32] = {};
     std::strftime(out, sizeof(out), format, &local);
+    return out;
+}
+
+static std::string urlPart(const std::string& value)
+{
+    std::string out;
+    for (const char c : value)
+        out += c == ' ' ? "+" : c == '+' ? "%252B" : foo_scrobbler::util::urlEncode({c});
     return out;
 }
 
@@ -124,7 +132,7 @@ static std::vector<LastfmStatsRow> fetch(int tab, int period, const std::string&
             char perTrack[32] = {};
             std::snprintf(perTrack, sizeof(perTrack), "%.1f", double(plays) / double(tracks));
             rows = {{"User", text(root, "user.name")},
-                    {"Scrobbling since", date(root, "user.registered.unixtime", "%Y-%m-%d")},
+                    {"Scrobbling since", date(since, "%Y-%m-%d")},
                     {"Scrobbles", text(root, "user.playcount")},
                     {"Artists", text(root, "user.artist_count")},
                     {"Albums", text(root, "user.album_count")},
@@ -154,8 +162,9 @@ static std::vector<LastfmStatsRow> fetch(int tab, int period, const std::string&
             rows.push_back({});
             for (const JsonValue* track : list(root, "recenttracks.track"))
                 rows.push_back({text(*track, "artist.#text") + " - " + text(*track, "name"),
-                                text(*track, "@attr.nowplaying") == "true" ? "now playing"
-                                                                           : date(*track, "date.uts", "%Y-%m-%d %H:%M"),
+                                text(*track, "@attr.nowplaying") == "true"
+                                    ? "now playing"
+                                    : date(std::atoll(text(*track, "date.uts").c_str()), "%Y-%m-%d %H:%M"),
                                 text(*track, "url")});
         }
     }
@@ -225,8 +234,15 @@ std::vector<LastfmStatsRow> lastfmStatsRows(int tab, int period, std::function<v
     }
     if (!tab)
     {
+        const auto pending = LastfmCore::instance().scrobbler().pendingScrobbles();
+        const int more = std::max<int>((int)pending.size() - 10, 0);
         out.push_back({});
-        out.push_back({"Pending scrobbles", std::to_string(LastfmCore::instance().scrobbler().pendingCount())});
+        out.push_back({"Pending scrobbles", std::to_string(pending.size())});
+        for (auto it = pending.rbegin(); it != pending.rend() - more; ++it)
+            out.push_back({it->artist + " - " + it->title, date(it->startTimestamp, "%Y-%m-%d %H:%M"),
+                           "https://www.last.fm/music/" + urlPart(it->artist) + "/_/" + urlPart(it->title)});
+        if (more)
+            out.push_back({"and " + std::to_string(more) + " more"});
     }
     return out;
 }

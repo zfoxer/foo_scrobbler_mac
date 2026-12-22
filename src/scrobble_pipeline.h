@@ -41,6 +41,10 @@ class ScrobblePipeline
     {
         return queue.getPendingScrobbleCount();
     }
+    std::vector<ScrobbleQueue::QueuedScrobble> pendingScrobbles() const
+    {
+        return queue.getPendingScrobbles();
+    }
 
   private:
     void startWorker();
