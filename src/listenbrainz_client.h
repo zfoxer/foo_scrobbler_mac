@@ -11,6 +11,7 @@
 #include <string>
 
 #include "scrobble_api.h"
+#include "util.h"
 
 enum class ListenBrainzTokenCheck
 {
@@ -20,6 +21,7 @@ enum class ListenBrainzTokenCheck
 };
 
 ListenBrainzTokenCheck listenbrainzValidateToken(const std::string& token, std::string& outUser, abort_callback& abort);
+bool listenbrainzGet(const std::string& path, foo_scrobbler::util::json::Value& outReply, abort_callback& abort);
 
 class ListenBrainzClient final : public IScrobbleApi
 {

@@ -49,6 +49,13 @@ static bool readHttpStreamToString(file::ptr stream, pfc::string8& outBody, std:
         return false;
     }
 
+    http_reply::ptr reply;
+    pfc::string8 status;
+    if (stream->service_query_t(reply))
+        reply->get_status(status);
+    if (status.contains("204"))
+        return true;
+
     pfc::string8 line;
     while (!stream->is_eof(abort))
     {

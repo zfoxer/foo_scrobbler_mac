@@ -52,6 +52,9 @@ bool request(const char* path, const std::string& token, const std::string* json
         return false;
     }
 
+    if (!json && body.is_empty())
+        return true;
+
     if (!foo_scrobbler::util::json::parse(body.c_str(), outReply))
     {
         FS_INFO("ListenBrainz response is not valid JSON (size=" << body.get_length() << ")");
@@ -180,6 +183,11 @@ ListenBrainzTokenCheck listenbrainzValidateToken(const std::string& token, std::
     const Value* user = reply.at("user_name");
     return user && user->asString(outUser) && !outUser.empty() ? ListenBrainzTokenCheck::Valid
                                                                : ListenBrainzTokenCheck::Failed;
+}
+
+bool listenbrainzGet(const std::string& path, Value& outReply, abort_callback& abort)
+{
+    return request(path.c_str(), listenbrainzToken(), nullptr, outReply, abort);
 }
 
 bool ListenBrainzClient::isAuthenticated() const

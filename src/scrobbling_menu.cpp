@@ -6,9 +6,9 @@
 //
 
 #include "scrobbling_menu.h"
-#include "lastfm_state.h"
 #include "settings.h"
 #include "lastfm_stats.h"
+#include "listenbrainz_stats.h"
 #include "scrobbling.h"
 
 #include <foobar2000/SDK/foobar2000.h>
@@ -19,6 +19,8 @@ static const GUID GUID_SCROBBLING_MENU_GROUP = {
 static const GUID GUID_SCROBBLING_SUSPEND = {
     0x3b5aca2b, 0x731e, 0x4ac4, {0xa3, 0xc5, 0x59, 0x4f, 0xcd, 0x27, 0xea, 0x49}};
 static const GUID GUID_LASTFM_STATS = {0xf101380d, 0xca3d, 0x464e, {0xbb, 0x1b, 0x3d, 0xbd, 0x0a, 0x04, 0x2b, 0xa3}};
+static const GUID GUID_LISTENBRAINZ_STATS = {
+    0xcd1ab551, 0x4152, 0x42fb, {0xa6, 0x37, 0x09, 0xf9, 0x42, 0xb1, 0x11, 0x07}};
 
 namespace
 {
@@ -26,6 +28,11 @@ namespace
 static bool playbackMenuVisible()
 {
     return foo_scrobbler::settings::showPlaybackMenu() && scrobblingAnyAuthenticated();
+}
+
+static ScrobbleStats& statsFor(t_uint32 index)
+{
+    return index == ScrobblingMenu::CMD_LASTFM_STATS ? lastfmStats() : listenbrainzStats();
 }
 
 class ScrobblingMenuGroup : public mainmenu_group_popup_v2
@@ -67,8 +74,10 @@ GUID ScrobblingMenu::get_command(t_uint32 index)
     {
     case CMD_SUSPEND:
         return GUID_SCROBBLING_SUSPEND;
-    case CMD_STATS:
+    case CMD_LASTFM_STATS:
         return GUID_LASTFM_STATS;
+    case CMD_LISTENBRAINZ_STATS:
+        return GUID_LISTENBRAINZ_STATS;
     default:
         uBugCheck();
     }
@@ -81,8 +90,9 @@ void ScrobblingMenu::get_name(t_uint32 index, pfc::string_base& out)
     case CMD_SUSPEND:
         out = scrobblingIsPaused() ? "Resume scrobbling" : "Pause scrobbling";
         break;
-    case CMD_STATS:
-        out = "Last.fm Statistics";
+    case CMD_LASTFM_STATS:
+    case CMD_LISTENBRAINZ_STATS:
+        out = (statsFor(index).name + " Statistics").c_str();
         break;
     default:
         uBugCheck();
@@ -96,8 +106,9 @@ bool ScrobblingMenu::get_description(t_uint32 index, pfc::string_base& out)
     case CMD_SUSPEND:
         out = "Pause scrobbling to all services.";
         return true;
-    case CMD_STATS:
-        out = "Show Last.fm statistics.";
+    case CMD_LASTFM_STATS:
+    case CMD_LISTENBRAINZ_STATS:
+        out = ("Show " + statsFor(index).name + " statistics.").c_str();
         return true;
     default:
         return false;
@@ -121,7 +132,7 @@ bool ScrobblingMenu::get_display(t_uint32 index, pfc::string_base& text, uint32_
         return false;
 
     get_name(index, text);
-    if (index == CMD_STATS && !lastfmIsAuthenticated())
+    if (index != CMD_SUSPEND && statsFor(index).user().empty())
         flags = flag_disabled;
     return true;
 }
@@ -148,8 +159,9 @@ void ScrobblingMenu::execute(t_uint32 index, ctx_t)
         }
         break;
     }
-    case CMD_STATS:
-        lastfmShowStatsWindow();
+    case CMD_LASTFM_STATS:
+    case CMD_LISTENBRAINZ_STATS:
+        showStatsWindow(statsFor(index));
         break;
 
     default:

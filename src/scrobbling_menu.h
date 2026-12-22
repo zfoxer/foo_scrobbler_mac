@@ -15,7 +15,8 @@ class ScrobblingMenu : public mainmenu_commands
     enum
     {
         CMD_SUSPEND = 0,
-        CMD_STATS,
+        CMD_LASTFM_STATS,
+        CMD_LISTENBRAINZ_STATS,
         CMD_COUNT
     };
 
