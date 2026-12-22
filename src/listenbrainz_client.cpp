@@ -25,7 +25,7 @@ std::mutex paceMutex;
 std::chrono::steady_clock::time_point lastRequest;
 
 bool request(const char* path, const std::string& token, const std::string* json, Value& outReply,
-             abort_callback& abort)
+             abort_callback& abort, int retryDelay = 0)
 {
     {
         std::lock_guard<std::mutex> lock(paceMutex);
@@ -55,13 +55,19 @@ bool request(const char* path, const std::string& token, const std::string* json
     if (!json && body.is_empty())
         return true;
 
-    if (!foo_scrobbler::util::json::parse(body.c_str(), outReply))
-    {
-        FS_INFO("ListenBrainz response is not valid JSON (size=" << body.get_length() << ")");
-        return false;
-    }
+    int code = 0;
+    const bool valid = foo_scrobbler::util::json::parse(body.c_str(), outReply);
+    if (!valid)
+        FS_INFO("ListenBrainz response is not valid JSON (size=" << body.get_length() << ", " << error.c_str() << ")");
+    else if (const Value* value = outReply.at("code"))
+        value->asInt(code);
 
-    return true;
+    if ((valid && code < 500) || retryDelay < 1 || retryDelay > 7)
+        return valid;
+
+    FS_INFO("ListenBrainz retry in " << retryDelay << " s (" << error.c_str() << ")");
+    outReply = Value();
+    return abort.sleep_ex(retryDelay) && request(path, token, json, outReply, abort, retryDelay + 1);
 }
 
 int apiError(const Value& reply, std::string& outMessage, int quietCode = 0)
@@ -187,7 +193,7 @@ ListenBrainzTokenCheck listenbrainzValidateToken(const std::string& token, std::
 
 bool listenbrainzGet(const std::string& path, Value& outReply, abort_callback& abort)
 {
-    return request(path.c_str(), listenbrainzToken(), nullptr, outReply, abort);
+    return request(path.c_str(), listenbrainzToken(), nullptr, outReply, abort, 1);
 }
 
 bool ListenBrainzClient::isAuthenticated() const

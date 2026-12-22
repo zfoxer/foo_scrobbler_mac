@@ -55,6 +55,7 @@ static bool readHttpStreamToString(file::ptr stream, pfc::string8& outBody, std:
         reply->get_status(status);
     if (status.contains("204"))
         return true;
+    outError = status.c_str();
 
     pfc::string8 line;
     while (!stream->is_eof(abort))
