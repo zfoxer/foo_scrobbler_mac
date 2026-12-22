@@ -201,11 +201,10 @@ void setDynamicSourcesMode(int value)
     X(excludedTitlesPatternList, setExcludedTitlesPatternList, kExcludeTitles, "")                                     \
     X(excludedAlbumsPatternList, setExcludedAlbumsPatternList, kExcludeAlbums, "")                                     \
     X(excludedTitleFormatExpression, setExcludedTitleFormatExpression, kExcludeTf, "")                                 \
-    X(excludedGenreTemplateValueList, setExcludedGenreTemplateValueList, kExcludeTemplateGenre, "Podcast")             \
-    X(excludedMediaKindTemplateValueList, setExcludedMediaKindTemplateValueList, kExcludeTemplateMediaKind,            \
-      "Audiobook")                                                                                                     \
-    X(excludedPathTemplateValueList, setExcludedPathTemplateValueList, kExcludeTemplatePath, ".mpc; /other/")          \
-    X(excludedCommentTemplateValueList, setExcludedCommentTemplateValueList, kExcludeTemplateComment, "Interview")
+    X(excludedGenreTemplateValueList, setExcludedGenreTemplateValueList, kExcludeTemplateGenre, "")                    \
+    X(excludedMediaKindTemplateValueList, setExcludedMediaKindTemplateValueList, kExcludeTemplateMediaKind, "")        \
+    X(excludedPathTemplateValueList, setExcludedPathTemplateValueList, kExcludeTemplatePath, "")                       \
+    X(excludedCommentTemplateValueList, setExcludedCommentTemplateValueList, kExcludeTemplateComment, "")
 
 #define DEFINE_STRING_SETTING(getter, setter, key, defaultValue)                                                       \
     std::string getter()                                                                                               \

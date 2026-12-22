@@ -149,7 +149,7 @@ static const TextFieldSetting kTextFields[] = {
     {TextFieldExcludeArtists, @"Artists:", foo_scrobbler::settings::excludedArtistsPatternList, foo_scrobbler::settings::setExcludedArtistsPatternList},
     {TextFieldExcludeTitles, @"Titles:", foo_scrobbler::settings::excludedTitlesPatternList, foo_scrobbler::settings::setExcludedTitlesPatternList},
     {TextFieldExcludeAlbums, @"Albums:", foo_scrobbler::settings::excludedAlbumsPatternList, foo_scrobbler::settings::setExcludedAlbumsPatternList},
-    {TextFieldExcludeTf, @"Title Formatting:", foo_scrobbler::settings::excludedTitleFormatExpression, foo_scrobbler::settings::setExcludedTitleFormatExpression},
+    {TextFieldExcludeTf, @"Expression:", foo_scrobbler::settings::excludedTitleFormatExpression, foo_scrobbler::settings::setExcludedTitleFormatExpression},
 };
 
 struct ExclusionTemplate
@@ -565,12 +565,17 @@ static NSString* authenticatedStatusText(const std::string& user, std::size_t pe
 - (NSView*)makeExclusionsView
 {
     NSStackView* stack = makeStack();
+    stack.spacing = 10.0;
     self.templateCheckboxes = [NSMutableDictionary dictionary];
     self.templateFields = [NSMutableDictionary dictionary];
 
     [stack addArrangedSubview:makeHeader(@"Text or Regex")];
 
-    [self addTextFieldsFrom:TextFieldExcludeArtists through:TextFieldExcludeTf toStack:stack];
+    [self addTextFieldsFrom:TextFieldExcludeArtists through:TextFieldExcludeAlbums toStack:stack];
+
+    [stack addArrangedSubview:makeHeader(@"Title Formatting")];
+
+    [self addTextFieldsFrom:TextFieldExcludeTf through:TextFieldExcludeTf toStack:stack];
 
     [stack addArrangedSubview:makeHeader(@"TF Templates")];
 
