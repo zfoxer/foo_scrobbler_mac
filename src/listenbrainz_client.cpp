@@ -25,7 +25,7 @@ std::mutex paceMutex;
 std::chrono::steady_clock::time_point lastRequest;
 
 bool request(const char* path, const std::string& token, const std::string* json, Value& outReply,
-             abort_callback& abort, int retryDelay = 0)
+             abort_callback& abort, int retryDelay = 0, bool retryFailure = true)
 {
     {
         std::lock_guard<std::mutex> lock(paceMutex);
@@ -49,7 +49,8 @@ bool request(const char* path, const std::string& token, const std::string* json
     if (!ok)
     {
         FS_INFO("ListenBrainz HTTP failure: " << (error.empty() ? "unknown error" : error.c_str()));
-        return false;
+        return retryFailure && retryDelay >= 1 && retryDelay <= 10 && abort.sleep_ex(retryDelay) &&
+               request(path, token, json, outReply, abort, retryDelay + 1, false);
     }
 
     if (!json && body.is_empty())
@@ -62,7 +63,7 @@ bool request(const char* path, const std::string& token, const std::string* json
     else if (const Value* value = outReply.at("code"))
         value->asInt(code);
 
-    if ((valid && code < 500) || retryDelay < 1 || retryDelay > 7)
+    if ((valid && code < 500) || retryDelay < 1 || retryDelay > 10)
         return valid;
 
     FS_INFO("ListenBrainz retry in " << retryDelay << " s (" << error.c_str() << ")");
