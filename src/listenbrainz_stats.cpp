@@ -80,20 +80,11 @@ class ListenBrainzStats : public ScrobbleStats
 
         Overview out;
         out.plays = number(call("user/" + name + "/listen-count"), "payload.count");
-        JsonValue root = call(stats + "/artists?range=all_time&count=" + std::to_string(PAGE_SIZE));
-        out.calculated = number(root, "payload.last_updated");
-        out.artists = total(root, "payload.total_artist_count");
-        out.eddington = root.at("payload") ? 0 : -1;
-        for (const JsonValue* artist : list(root, "payload.artists"))
-            if (number(*artist, "listen_count") > out.eddington)
-                ++out.eddington;
-        out.albums = total(call(stats + "/release-groups?range=all_time&count=0"), "payload.total_release_group_count");
-        out.tracks = total(call(stats + "/recordings?range=all_time&count=0"), "payload.total_recording_count");
         out.loved = number(call("feedback/user/" + name + "/get-feedback?score=1&count=0"), "total_count");
         const std::string dayEnd = "&max_ts=" + std::to_string(midnight(now, -1, 1));
         out.dayLastYear = (long long)listens(name, midnight(now, -1, 0) - 1, dayEnd, out.since).size();
 
-        root = call("user/" + name + "/playing-now");
+        JsonValue root = call("user/" + name + "/playing-now");
         for (const JsonValue* listen : list(root, "payload.listens"))
             out.recent.push_back(entry(*listen));
         const std::vector<Entry> week = listens(name, now - 7 * 86400, "", out.since);
@@ -102,6 +93,20 @@ class ListenBrainzStats : public ScrobbleStats
         out.today =
             std::count_if(week.begin(), week.end(), [today](const Entry& listen) { return listen.time >= today; });
         out.recent.insert(out.recent.end(), week.rbegin(), week.rbegin() + std::min<std::size_t>(week.size(), 10));
+
+        root = call(stats + "/artists?range=all_time&count=" + std::to_string(PAGE_SIZE));
+        out.calculated = number(root, "payload.last_updated");
+        out.artists = total(root, "payload.total_artist_count");
+        out.eddington = root.at("payload") ? 0 : -1;
+        for (const JsonValue* artist : list(root, "payload.artists"))
+            if (number(*artist, "listen_count") > out.eddington)
+                ++out.eddington;
+        out.albums = out.tracks = -1;
+        if (out.artists < 0)
+            return out;
+
+        out.albums = total(call(stats + "/release-groups?range=all_time&count=0"), "payload.total_release_group_count");
+        out.tracks = total(call(stats + "/recordings?range=all_time&count=0"), "payload.total_recording_count");
         return out;
     }
 
