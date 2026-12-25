@@ -141,15 +141,24 @@ struct TextFieldSetting
 };
 
 static const TextFieldSetting kTextFields[] = {
-    {TextFieldArtistTf, @"Artist:", foo_scrobbler::settings::artistTitleFormat, foo_scrobbler::settings::setArtistTitleFormat},
-    {TextFieldAlbumArtistTf, @"Album artist:", foo_scrobbler::settings::albumArtistTitleFormat, foo_scrobbler::settings::setAlbumArtistTitleFormat},
-    {TextFieldTitleTf, @"Title:", foo_scrobbler::settings::titleTitleFormat, foo_scrobbler::settings::setTitleTitleFormat},
-    {TextFieldAlbumTf, @"Album:", foo_scrobbler::settings::albumTitleFormat, foo_scrobbler::settings::setAlbumTitleFormat},
-    {TextFieldMbidTf, @"MusicBrainz track ID:", foo_scrobbler::settings::mbidTitleFormat, foo_scrobbler::settings::setMbidTitleFormat},
-    {TextFieldExcludeArtists, @"Artists:", foo_scrobbler::settings::excludedArtistsPatternList, foo_scrobbler::settings::setExcludedArtistsPatternList},
-    {TextFieldExcludeTitles, @"Titles:", foo_scrobbler::settings::excludedTitlesPatternList, foo_scrobbler::settings::setExcludedTitlesPatternList},
-    {TextFieldExcludeAlbums, @"Albums:", foo_scrobbler::settings::excludedAlbumsPatternList, foo_scrobbler::settings::setExcludedAlbumsPatternList},
-    {TextFieldExcludeTf, @"Expression:", foo_scrobbler::settings::excludedTitleFormatExpression, foo_scrobbler::settings::setExcludedTitleFormatExpression},
+    {TextFieldArtistTf, @"Artist:", foo_scrobbler::settings::artistTitleFormat,
+     foo_scrobbler::settings::setArtistTitleFormat},
+    {TextFieldAlbumArtistTf, @"Album artist:", foo_scrobbler::settings::albumArtistTitleFormat,
+     foo_scrobbler::settings::setAlbumArtistTitleFormat},
+    {TextFieldTitleTf, @"Title:", foo_scrobbler::settings::titleTitleFormat,
+     foo_scrobbler::settings::setTitleTitleFormat},
+    {TextFieldAlbumTf, @"Album:", foo_scrobbler::settings::albumTitleFormat,
+     foo_scrobbler::settings::setAlbumTitleFormat},
+    {TextFieldMbidTf, @"MusicBrainz track ID:", foo_scrobbler::settings::mbidTitleFormat,
+     foo_scrobbler::settings::setMbidTitleFormat},
+    {TextFieldExcludeArtists, @"Artists:", foo_scrobbler::settings::excludedArtistsPatternList,
+     foo_scrobbler::settings::setExcludedArtistsPatternList},
+    {TextFieldExcludeTitles, @"Titles:", foo_scrobbler::settings::excludedTitlesPatternList,
+     foo_scrobbler::settings::setExcludedTitlesPatternList},
+    {TextFieldExcludeAlbums, @"Albums:", foo_scrobbler::settings::excludedAlbumsPatternList,
+     foo_scrobbler::settings::setExcludedAlbumsPatternList},
+    {TextFieldExcludeTf, @"Expression:", foo_scrobbler::settings::excludedTitleFormatExpression,
+     foo_scrobbler::settings::setExcludedTitleFormatExpression},
 };
 
 struct ExclusionTemplate
@@ -166,11 +175,13 @@ static const ExclusionTemplate kTemplates[] = {
     {ExclusionTemplateGenre, @"Genre is:", "%Genre%", false, foo_scrobbler::settings::excludedGenreTemplateValueList,
      foo_scrobbler::settings::setExcludedGenreTemplateValueList},
     {ExclusionTemplateMediaKind, @"Media kind is:", "%Media Kind%", false,
-     foo_scrobbler::settings::excludedMediaKindTemplateValueList, foo_scrobbler::settings::setExcludedMediaKindTemplateValueList},
-    {ExclusionTemplatePath, @"Path contains:", "$if2(%Path%,) $if2(%FOO_SCROBBLER_PATH%,)", true, foo_scrobbler::settings::excludedPathTemplateValueList,
-     foo_scrobbler::settings::setExcludedPathTemplateValueList},
+     foo_scrobbler::settings::excludedMediaKindTemplateValueList,
+     foo_scrobbler::settings::setExcludedMediaKindTemplateValueList},
+    {ExclusionTemplatePath, @"Path contains:", "$if2(%Path%,) $if2(%FOO_SCROBBLER_PATH%,)", true,
+     foo_scrobbler::settings::excludedPathTemplateValueList, foo_scrobbler::settings::setExcludedPathTemplateValueList},
     {ExclusionTemplateComment, @"Comment contains:", "%Comment%", true,
-     foo_scrobbler::settings::excludedCommentTemplateValueList, foo_scrobbler::settings::setExcludedCommentTemplateValueList},
+     foo_scrobbler::settings::excludedCommentTemplateValueList,
+     foo_scrobbler::settings::setExcludedCommentTemplateValueList},
 };
 
 static const ExclusionTemplate* findTemplate(NSInteger tag)
@@ -229,10 +240,10 @@ static std::string makeTemplateExpression(const ExclusionTemplate& t, const std:
 
         const std::string value = trimCopy(rawValues.substr(start, end - start));
         if (!value.empty())
-            conditions.push_back(t.contains ? "$strstr($lower(" + std::string(t.field) + ")," +
-                                              titleFormatLiteral(lowerCopy(value)) + ")"
-                                            : "$stricmp(" + std::string(t.field) + "," +
-                                              titleFormatLiteral(value) + ")");
+            conditions.push_back(t.contains
+                                     ? "$strstr($lower(" + std::string(t.field) + ")," +
+                                           titleFormatLiteral(lowerCopy(value)) + ")"
+                                     : "$stricmp(" + std::string(t.field) + "," + titleFormatLiteral(value) + ")");
 
         start = end + 1;
     }
@@ -386,8 +397,9 @@ static NSString* authenticatedStatusText(const std::string& user, std::size_t pe
     __weak FooScrobblerPreferencesController* weakSelf = self;
     self.authStatusTimer = [NSTimer timerWithTimeInterval:1.0
                                                   repeats:YES
-                                                    block:^(NSTimer*)
-                                                    { [weakSelf refreshAuthStatus]; }];
+                                                    block:^(NSTimer*) {
+                                                      [weakSelf refreshAuthStatus];
+                                                    }];
     [[NSRunLoop mainRunLoop] addTimer:self.authStatusTimer forMode:NSRunLoopCommonModes];
 }
 
@@ -518,18 +530,19 @@ static NSString* authenticatedStatusText(const std::string& user, std::size_t pe
     NSStackView* stack = makeStack();
     [stack addArrangedSubview:makeHeader(@"Submission Behavior")];
 
-    self.disableNowPlayingCheckbox =
-        [self newCheckboxWithTitle:@"Disable Now Playing notifications" action:@selector(onDisableNowPlaying:)];
-    self.onlyLibraryCheckbox =
-        [self newCheckboxWithTitle:@"Only scrobble from media library" action:@selector(onOnlyLibrary:)];
+    self.disableNowPlayingCheckbox = [self newCheckboxWithTitle:@"Disable Now Playing notifications"
+                                                         action:@selector(onDisableNowPlaying:)];
+    self.onlyLibraryCheckbox = [self newCheckboxWithTitle:@"Only scrobble from media library"
+                                                   action:@selector(onOnlyLibrary:)];
 
     [stack addArrangedSubview:makeControlRow(self.disableNowPlayingCheckbox)];
     [stack addArrangedSubview:makeControlRow(self.onlyLibraryCheckbox)];
 
     [stack addArrangedSubview:makeHeader(@"Dynamic Sources")];
 
-    self.dynamicPopup = [self newPopupWithItems:@[ @"No dynamic sources", @"Only Now Playing", @"Now Playing and scrobbling" ]
-                                         action:@selector(onDynamicPopup:)];
+    self.dynamicPopup =
+        [self newPopupWithItems:@[ @"No dynamic sources", @"Only Now Playing", @"Now Playing and scrobbling" ]
+                         action:@selector(onDynamicPopup:)];
     self.dynamicSourcesLabel = makeLabel(@"Use:");
     [stack addArrangedSubview:makeRowWithLabel(self.dynamicSourcesLabel, self.dynamicPopup)];
 
@@ -540,8 +553,8 @@ static NSString* authenticatedStatusText(const std::string& user, std::size_t pe
 
     [stack addArrangedSubview:makeHeader(@"Playback Menu")];
 
-    self.showPlaybackMenuCheckbox =
-        [self newCheckboxWithTitle:@"Show Scrobbling in the Playback menu" action:@selector(onShowPlaybackMenu:)];
+    self.showPlaybackMenuCheckbox = [self newCheckboxWithTitle:@"Show Scrobbling in the Playback menu"
+                                                        action:@selector(onShowPlaybackMenu:)];
     [stack addArrangedSubview:makeControlRow(self.showPlaybackMenuCheckbox)];
 
     return makeWrappedStack(stack);
@@ -554,9 +567,8 @@ static NSString* authenticatedStatusText(const std::string& user, std::size_t pe
 
     [self addTextFieldsFrom:TextFieldArtistTf through:TextFieldMbidTf toStack:stack];
 
-    self.treatVariousArtistsCheckbox =
-        [self newCheckboxWithTitle:@"Treat \"Various Artists\" as empty for album artist"
-                            action:@selector(onTreatVariousArtists:)];
+    self.treatVariousArtistsCheckbox = [self newCheckboxWithTitle:@"Treat \"Various Artists\" as empty for album artist"
+                                                           action:@selector(onTreatVariousArtists:)];
     [stack addArrangedSubview:makeControlRow(self.treatVariousArtistsCheckbox)];
 
     return makeWrappedStack(stack);
@@ -596,8 +608,9 @@ static NSString* authenticatedStatusText(const std::string& user, std::size_t pe
 {
     const std::string tf = cppString(self.textFields[@(TextFieldExcludeTf)].stringValue);
     for (const auto& t : kTemplates)
-        self.templateCheckboxes[@(t.tag)].state =
-            hasTemplateExpr(tf, makeTemplateExpression(t, t.getValue())) ? NSControlStateValueOn : NSControlStateValueOff;
+        self.templateCheckboxes[@(t.tag)].state = hasTemplateExpr(tf, makeTemplateExpression(t, t.getValue()))
+                                                      ? NSControlStateValueOn
+                                                      : NSControlStateValueOff;
 }
 
 - (void)applyTemplate:(const ExclusionTemplate&)t enabled:(bool)enabled value:(NSString*)value
@@ -770,7 +783,9 @@ static NSString* authenticatedStatusText(const std::string& user, std::size_t pe
     NSButton* checkbox = sender;
     const ExclusionTemplate* t = findTemplate(checkbox.tag);
     if (t)
-        [self applyTemplate:*t enabled:checkbox.state == NSControlStateValueOn value:self.templateFields[@(t->tag)].stringValue];
+        [self applyTemplate:*t
+                    enabled:checkbox.state == NSControlStateValueOn
+                      value:self.templateFields[@(t->tag)].stringValue];
 }
 
 - (IBAction)onTemplateTextField:(id)sender
@@ -781,7 +796,9 @@ static NSString* authenticatedStatusText(const std::string& user, std::size_t pe
     NSTextField* field = sender;
     const ExclusionTemplate* t = findTemplate(field.tag);
     if (t)
-        [self applyTemplate:*t enabled:self.templateCheckboxes[@(t->tag)].state == NSControlStateValueOn value:field.stringValue];
+        [self applyTemplate:*t
+                    enabled:self.templateCheckboxes[@(t->tag)].state == NSControlStateValueOn
+                      value:field.stringValue];
 }
 
 - (void)controlTextDidEndEditing:(NSNotification*)notification
@@ -844,7 +861,6 @@ class foo_scrobbler_preferences_page : public preferences_page_v2
     {
         return preferences_page::guid_tools;
     }
-
 };
 
 FB2K_SERVICE_FACTORY(foo_scrobbler_preferences_page);

@@ -25,10 +25,11 @@
 - (instancetype)initWithStats:(ScrobbleStats&)source
 {
     static NSPoint corner;
-    self = [super initWithWindow:[[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 600, 460)
-                                                             styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable
-                                                               backing:NSBackingStoreBuffered
-                                                                 defer:YES]];
+    self =
+        [super initWithWindow:[[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 600, 460)
+                                                          styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable
+                                                            backing:NSBackingStoreBuffered
+                                                              defer:YES]];
     stats = &source;
     self.window.title = @((stats->name + " Statistics").c_str());
     self.window.styleMask |= NSWindowStyleMaskResizable;
@@ -126,8 +127,11 @@
 {
     const NSUInteger index = [tableView.tableColumns indexOfObject:column];
     const StatsRow& item = rows[(size_t)row];
-    NSTextField* field =
-        [NSTextField labelWithString:@((index == 0 ? item.rank : index == 1 ? item.text : item.value).c_str()) ?: @""];
+    NSTextField* field = [NSTextField labelWithString:@((index == 0   ? item.rank
+                                                         : index == 1 ? item.text
+                                                                      : item.value)
+                                                            .c_str())
+                                                          ?: @""];
     field.alignment = index == 1 ? NSTextAlignmentNatural : NSTextAlignmentRight;
     field.lineBreakMode = NSLineBreakByTruncatingTail;
     field.allowsExpansionToolTips = YES;
