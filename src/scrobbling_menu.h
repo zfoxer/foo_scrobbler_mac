@@ -17,9 +17,9 @@ class ScrobblingMenu : public mainmenu_commands
         CMD_LASTFM_SUSPEND = 0,
         CMD_LISTENBRAINZ_SUSPEND,
         CMD_LASTFM_STATS,
-        CMD_COUNT,
+        // CMD_COUNT,
         CMD_LISTENBRAINZ_STATS,
-        // CMD_COUNT
+        CMD_COUNT
     };
 
     t_uint32 get_command_count() override;

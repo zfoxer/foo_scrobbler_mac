@@ -4,7 +4,7 @@
 </p>
 
 ### Foo Scrobbler for Mac
-#### Version: 2.5.0 — foo_scrobbler_mac — Released under MIT License
+#### Version: 2.5.3 — foo_scrobbler_mac — Released under MIT License
 #### © 2025-2026 by Konstantinos Kyriakopoulos
 
 #### See the detailed [Installation Guide](https://github.com/zfoxer/foo_scrobbler_mac/wiki/Installation) and [Last.fm Authentication Guide](https://github.com/zfoxer/foo_scrobbler_mac/wiki/Authentication).
@@ -72,6 +72,15 @@ If you prefer to compile the plugin yourself, see the [Compilation Guide](https:
 <summary><strong>Expand</strong></summary>
 
 <pre>
+2.5.3    2026-12-29
+Extend the Last.fm stats with more metrics.
+Add ListenBrainz stats support via the Playback menu -> Scrobbling -> ListenBrainz Statistics.
+Submit the remaining MusicBrainz IDs to ListenBrainz.
+Read the UFID tag in MP3 files when needed.
+Pause scrobbling separately for each service via the Playback menu.
+Fix a rare endless loop on HTTP replies without length.
+Move the Title Formatting exclusion text field to its own section.
+
 2.5.0    2026-12-06
 Add Last.fm stats support via the Playback menu -> Scrobbling -> Last.fm Statistics.
 Add ListenBrainz scrobbling support.
