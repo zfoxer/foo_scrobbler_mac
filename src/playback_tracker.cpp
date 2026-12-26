@@ -33,6 +33,11 @@ static bool trackIsNetworkStream(const metadb_handle_ptr& track)
     if (!track.is_valid())
         return false;
 
+    file_info_impl info;
+    if (track->get_info(info) && info.get_length() > 0.0 &&
+        !foo_scrobbler::util::cleanTagValue(info.meta_get("ARTIST", 0)).empty())
+        return false;
+
     return foo_scrobbler::util::isNetworkStreamPath(track->get_path());
 }
 
@@ -407,7 +412,8 @@ void PlaybackTracker::on_playback_time(double time)
 
     // If we deferred an eligible scrobble while blocked, do not fire mid-track after unblock.
     // It will be handled on stop / new-track boundaries.
-    if (local.state == LocalScrobbleState::DeferredUntilBoundary)
+    if (local.state == LocalScrobbleState::DeferredUntilBoundary ||
+        local.state == LocalScrobbleState::WaitingForMetadata || !scrobblingAnyAuthenticated())
         return;
 
     submitLocalScrobbleIfNeeded(true);

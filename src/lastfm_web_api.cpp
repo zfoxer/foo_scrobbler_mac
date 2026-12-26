@@ -64,7 +64,8 @@ static const char* scrobbleResultToString(ScrobbleResult result)
     return "UNKNOWN";
 }
 
-static ApiOutcome classifyResponse(bool httpOk, const std::string& httpError, const pfc::string8& body)
+static ApiOutcome classifyResponse(bool httpOk, const std::string& httpError, const pfc::string8& body,
+                                   bool scrobble = false)
 {
     ApiOutcome out;
 
@@ -80,9 +81,9 @@ static ApiOutcome classifyResponse(bool httpOk, const std::string& httpError, co
 
     foo_scrobbler::util::LastfmApiErrorInfo apiInfo = foo_scrobbler::util::extractLastfmApiError(bodyC);
 
-    if (!apiInfo.hasJson)
+    if (!apiInfo.hasJson || (scrobble && !apiInfo.hasError && !apiInfo.hasScrobbleCounts))
     {
-        FS_INFO("Last.fm response is not valid JSON (size=" << body.get_length() << ")");
+        FS_INFO("Last.fm response is not valid (size=" << body.get_length() << ")");
         out.result = ScrobbleResult::TEMPORARY_ERROR;
         return out;
     }
@@ -497,7 +498,7 @@ ScrobbleResult LastfmWebApi::scrobble(const TrackInfo& track, double playbackSec
     const bool httpOk = foo_scrobbler::util::httpPostFormToString("https://ws.audioscrobbler.com/2.0/", formBody, body,
                                                                   httpError, abort);
 
-    ApiOutcome outcome = classifyResponse(httpOk, httpError, body);
+    ApiOutcome outcome = classifyResponse(httpOk, httpError, body, true);
 
     if (outcome.result == ScrobbleResult::SUCCESS && outOutcome && outcome.ignoredCount > 0)
     {
@@ -563,7 +564,7 @@ ScrobbleResult LastfmWebApi::scrobbleBatch(const std::vector<ScrobbleRequest>& r
     const bool httpOk = foo_scrobbler::util::httpPostFormToString("https://ws.audioscrobbler.com/2.0/", bodyText, body,
                                                                   httpError, abort);
 
-    ApiOutcome outcome = classifyResponse(httpOk, httpError, body);
+    ApiOutcome outcome = classifyResponse(httpOk, httpError, body, true);
 
     if (outcome.result == ScrobbleResult::SUCCESS && outPerTrack && outcome.ignoredCount > 0 &&
         (!extractTrackOutcomes(body.c_str(), *outPerTrack) || outPerTrack->size() != requests.size()))
