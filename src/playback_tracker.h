@@ -76,12 +76,6 @@ class PlaybackTracker : public play_callback_static
         WaitingForFilterRecovery
     };
 
-    enum class DynamicPendingState
-    {
-        Empty,
-        Cached
-    };
-
     enum class NowPlayingSync
     {
         IfNeeded,
@@ -106,16 +100,11 @@ class PlaybackTracker : public play_callback_static
     struct DynamicChannelState
     {
         DynamicSegmentState segmentState = DynamicSegmentState::Inactive;
-        DynamicPendingState pendingState = DynamicPendingState::Empty;
         ListenClock clock;
         // Preserve stream callback metadata so TF exclusion recovery sees the same fields as the original update.
         bool haveCurrentSegmentInfo = false;
         file_info_impl currentSegmentInfo;
-        TrackInfo pendingTrack{};
-        bool havePendingSegmentInfo = false;
-        file_info_impl pendingSegmentInfo;
-        double pendingPlaybackTime = 0.0;
-        std::time_t pendingStartWallclock = 0;
+        std::uint64_t queuedId = 0;
         std::time_t segmentStartWallclock = 0;
         std::string dedupLastPath;
         std::string dedupLastArtist;

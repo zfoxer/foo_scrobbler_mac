@@ -62,4 +62,5 @@ class ScrobblePipeline
     std::atomic<bool> invalidSessionHandled{false};
     std::atomic<bool> shuttingDown{false};
     bool nowPlayingShown = false;
+    std::uint64_t lastQueuedId = 0;
 };

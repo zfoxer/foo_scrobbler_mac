@@ -338,11 +338,7 @@ ScrobbleQueue::RetryUpdate ScrobbleQueue::makeFailureRetryUpdate(const QueuedScr
         return u;
     }
 
-    if (result == ScrobbleResult::TEMPORARY_ERROR)
-    {
-        u.newOtherErrorCount = 0;
-    }
-    else
+    if (result != ScrobbleResult::TEMPORARY_ERROR)
     {
         u.newOtherErrorCount = q.otherErrorCount + 1;
 
@@ -375,6 +371,7 @@ ScrobbleQueue::dispatchSinglesAndBuildRetryUpdates(const std::vector<QueuedScrob
     out.updates.reserve(maxToAttempt);
 
     bool invalidSessionSeen = false;
+    bool anySuccess = false;
     unsigned attempted = 0;
     unsigned failedInRow = 0;
 
@@ -410,7 +407,10 @@ ScrobbleQueue::dispatchSinglesAndBuildRetryUpdates(const std::vector<QueuedScrob
         auto res = ScrobbleResult::TEMPORARY_ERROR;
         if (failedInRow < 3)
             res = client.scrobble(t, q.playbackSeconds, q.startTimestamp, abort, &outcome);
-        failedInRow = res == ScrobbleResult::TEMPORARY_ERROR ? failedInRow + 1 : 0;
+        failedInRow = res == ScrobbleResult::SUCCESS ? 0 : failedInRow + 1;
+        anySuccess |= res == ScrobbleResult::SUCCESS;
+        if (res == ScrobbleResult::OTHER_ERROR && !anySuccess)
+            res = ScrobbleResult::TEMPORARY_ERROR;
 
         RetryUpdate u;
         u.id = q.id;

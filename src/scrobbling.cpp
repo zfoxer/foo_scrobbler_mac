@@ -55,9 +55,11 @@ void scrobblingRemoveNowPlaying()
         listenbrainz->removeNowPlayingStatus();
 }
 
-std::uint64_t scrobblingQueue(const TrackInfo& track, double playbackSeconds, std::time_t startWallclock)
+std::uint64_t scrobblingQueue(const TrackInfo& track, double playbackSeconds, std::time_t startWallclock,
+                              std::uint64_t id)
 {
-    const std::uint64_t id = lastfmScrobbler().queueScrobble(track, playbackSeconds, startWallclock, true);
+    const std::uint64_t lastfmId = lastfmScrobbler().queueScrobble(track, playbackSeconds, startWallclock, true, id);
+    id = id ? id : lastfmId;
     ScrobblePipeline* listenbrainz = listenbrainzScrobbler();
     const std::uint64_t listenbrainzId =
         listenbrainz ? listenbrainz->queueScrobble(track, playbackSeconds, startWallclock, true, id) : 0;

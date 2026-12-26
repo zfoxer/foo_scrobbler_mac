@@ -451,6 +451,9 @@ void PlaybackTracker::submitLocalScrobbleIfNeeded(bool allowFilterRecovery)
     if (channel != PlaybackChannel::LocalFile)
         return;
 
+    if (local.state == LocalScrobbleState::Submitted)
+        local.queuedId = scrobblingQueue(current, playbackTime, startWallclock, local.queuedId);
+
     if (!allowFilterRecovery && local.state == LocalScrobbleState::Submitted && currentTrackIsExcluded())
         scrobblingRefreshPending(local.queuedId, TrackInfo{});
 
@@ -685,6 +688,7 @@ void PlaybackTracker::startDynamicSegment()
     dynamic.segmentState = DynamicSegmentState::Tracking;
     dynamic.segmentStartWallclock = std::time(nullptr);
     dynamic.clock = ListenClock{};
+    dynamic.queuedId = 0;
 }
 
 void PlaybackTracker::maybeCacheDynamicScrobble(bool allowFilterRecovery)
@@ -700,15 +704,15 @@ void PlaybackTracker::maybeCacheDynamicScrobble(bool allowFilterRecovery)
         dynamic.segmentState != DynamicSegmentState::WaitingForFilterRecovery)
         return;
 
-    if (dynamic.pendingState == DynamicPendingState::Cached || current.artist.empty() || current.title.empty())
+    if (current.artist.empty() || current.title.empty())
         return;
 
-    // Cache exactly once when effective listening reaches 30s.
+    // Cache once per service, from 30s of effective listening on.
     if (dynamic.clock.effectiveSeconds < 30.0)
         return;
 
     const file_info* currentSegmentInfo = dynamic.haveCurrentSegmentInfo ? &dynamic.currentSegmentInfo : nullptr;
-    if (currentTrackIsExcluded(currentSegmentInfo))
+    if (!dynamic.queuedId && currentTrackIsExcluded(currentSegmentInfo))
     {
         if (dynamic.segmentState != DynamicSegmentState::WaitingForFilterRecovery)
             FS_DEBUG("Stream scrobble skipped: excluded by filters.");
@@ -721,53 +725,20 @@ void PlaybackTracker::maybeCacheDynamicScrobble(bool allowFilterRecovery)
 
     dynamic.segmentState = DynamicSegmentState::Tracking;
 
-    dynamic.pendingState = DynamicPendingState::Cached;
-    dynamic.pendingTrack = current;
-    dynamic.havePendingSegmentInfo = dynamic.haveCurrentSegmentInfo;
-    if (dynamic.havePendingSegmentInfo)
-        dynamic.pendingSegmentInfo.copy(dynamic.currentSegmentInfo);
-    dynamic.pendingPlaybackTime = playbackTime;
-    dynamic.pendingStartWallclock = dynamic.segmentStartWallclock;
-
-    FS_DEBUG("Stream scrobble cached: " << current.artist.c_str() << " - " << current.title.c_str());
+    const std::uint64_t id = scrobblingQueue(current, playbackTime, dynamic.segmentStartWallclock, dynamic.queuedId);
+    if (id != dynamic.queuedId)
+        FS_DEBUG("Stream scrobble cached: " << current.artist.c_str() << " - " << current.title.c_str());
+    dynamic.queuedId = id;
 }
 
 void PlaybackTracker::submitDynamicPendingIfAny()
 {
-    if (dynamic.pendingState != DynamicPendingState::Cached)
+    if (!dynamic.queuedId)
         return;
 
-    if (!currentHandle.is_valid() || channel != PlaybackChannel::DynamicStream)
-        return;
-
-    if (dynamicSourcesMode() != foo_scrobbler::settings::DynamicSourcesNowPlayingAndScrobbling)
-        return;
-
-    // Keep global policy consistent. If user selected "only from Media Library", streams never scrobble.
-    if (foo_scrobbler::settings::onlyScrobbleFromMediaLibrary())
-        return;
-
-    // Do not submit while suspended; keep it cached for the next boundary after resume.
-    if (scrobblingIsPaused())
-        return;
-
-    if (!scrobblingAnyAccount())
-        return;
-
-    const file_info* pendingSegmentInfo = dynamic.havePendingSegmentInfo ? &dynamic.pendingSegmentInfo : nullptr;
-    if (trackIsExcluded(dynamic.pendingTrack, pendingSegmentInfo))
-    {
-        dynamic.pendingState = DynamicPendingState::Empty;
-        dynamic.pendingTrack = TrackInfo{};
-        dynamic.havePendingSegmentInfo = false;
-        return;
-    }
-
-    dynamic.pendingState = DynamicPendingState::Empty;
-
-    scrobblingQueue(dynamic.pendingTrack, dynamic.pendingPlaybackTime, dynamic.pendingStartWallclock);
-    dynamic.pendingTrack = TrackInfo{};
-    dynamic.havePendingSegmentInfo = false;
+    if (dynamicSourcesMode() != foo_scrobbler::settings::DynamicSourcesNowPlayingAndScrobbling ||
+        currentTrackIsExcluded(dynamic.haveCurrentSegmentInfo ? &dynamic.currentSegmentInfo : nullptr))
+        scrobblingRefreshPending(dynamic.queuedId, TrackInfo{});
     scrobblingRetry();
 }
 

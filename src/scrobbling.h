@@ -18,6 +18,7 @@ bool scrobblingIsPaused();
 void scrobblingOnNowPlaying(const TrackInfo& track);
 void scrobblingSendNowPlayingOnly(const TrackInfo& track, bool resend);
 void scrobblingRemoveNowPlaying();
-std::uint64_t scrobblingQueue(const TrackInfo& track, double playbackSeconds, std::time_t startWallclock);
+std::uint64_t scrobblingQueue(const TrackInfo& track, double playbackSeconds, std::time_t startWallclock,
+                              std::uint64_t id = 0);
 void scrobblingRefreshPending(std::uint64_t id, const TrackInfo& track);
 void scrobblingRetry();
