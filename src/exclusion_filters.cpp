@@ -144,7 +144,7 @@ class TextOrRegexFilter
         constexpr std::size_t kMaxLen = 256;
 
         std::size_t start = 0;
-        while (start <= raw_.size() && (substrLower_.size() + regexes_.size()) < kMaxPatterns)
+        while (start <= raw_.size() && substrLower_.size() < kMaxPatterns)
         {
             std::size_t end = raw_.find(';', start);
             if (end == std::string::npos)
@@ -159,11 +159,9 @@ class TextOrRegexFilter
             if (entry.size() > kMaxLen)
                 continue;
 
+            substrLower_.push_back(searchKey(entry));
             if (!hasRegexMeta(entry))
-            {
-                substrLower_.push_back(searchKey(entry));
                 continue;
-            }
 
             try
             {

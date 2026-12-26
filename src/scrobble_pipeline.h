@@ -37,6 +37,10 @@ class ScrobblePipeline
     void clearQueue();
     void resetInvalidSessionHandling();
     void onAuthenticationRecovered();
+    bool hasAccount() const
+    {
+        return client.isAuthenticated() || invalidSessionHandled.load();
+    }
     std::size_t pendingCount() const
     {
         return queue.getPendingScrobbleCount();

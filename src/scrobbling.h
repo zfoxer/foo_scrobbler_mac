@@ -13,6 +13,7 @@
 #include "track_info.h"
 
 bool scrobblingAnyAuthenticated();
+bool scrobblingAnyAccount();
 bool scrobblingIsPaused();
 void scrobblingOnNowPlaying(const TrackInfo& track);
 void scrobblingSendNowPlayingOnly(const TrackInfo& track, bool resend);

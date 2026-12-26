@@ -21,6 +21,12 @@ bool scrobblingAnyAuthenticated()
     return lastfmIsAuthenticated() || listenbrainzIsAuthenticated();
 }
 
+bool scrobblingAnyAccount()
+{
+    ScrobblePipeline* listenbrainz = listenbrainzScrobbler();
+    return lastfmScrobbler().hasAccount() || (listenbrainz && listenbrainz->hasAccount());
+}
+
 bool scrobblingIsPaused()
 {
     return scrobblingAnyAuthenticated() && (!lastfmIsAuthenticated() || scrobblingIsPaused(ScrobbleService::Lastfm)) &&

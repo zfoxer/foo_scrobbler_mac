@@ -128,7 +128,7 @@ void ScrobblePipeline::refreshPendingMetadata(std::uint64_t id, const TrackInfo&
 std::uint64_t ScrobblePipeline::queueScrobble(const TrackInfo& track, double playbackSeconds,
                                               std::time_t startWallclock, bool refreshOnSubmit, std::uint64_t id)
 {
-    if (!client.isAuthenticated() || client.isSuspended())
+    if (!hasAccount() || client.isSuspended())
         return 0;
 
     return queue.queueScrobbleForRetry(track, playbackSeconds, refreshOnSubmit, startWallclock, id);
