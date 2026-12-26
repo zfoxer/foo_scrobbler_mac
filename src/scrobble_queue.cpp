@@ -376,6 +376,7 @@ ScrobbleQueue::dispatchSinglesAndBuildRetryUpdates(const std::vector<QueuedScrob
 
     bool invalidSessionSeen = false;
     unsigned attempted = 0;
+    unsigned failedInRow = 0;
 
     for (const auto& q : snapshot)
     {
@@ -406,7 +407,10 @@ ScrobbleQueue::dispatchSinglesAndBuildRetryUpdates(const std::vector<QueuedScrob
         t.durationSeconds = q.durationSeconds;
 
         TrackOutcome outcome;
-        auto res = client.scrobble(t, q.playbackSeconds, q.startTimestamp, abort, &outcome);
+        auto res = ScrobbleResult::TEMPORARY_ERROR;
+        if (failedInRow < 3)
+            res = client.scrobble(t, q.playbackSeconds, q.startTimestamp, abort, &outcome);
+        failedInRow = res == ScrobbleResult::TEMPORARY_ERROR ? failedInRow + 1 : 0;
 
         RetryUpdate u;
         u.id = q.id;
@@ -458,6 +462,8 @@ ScrobbleQueue::dispatchSinglesAndBuildRetryUpdates(const std::vector<QueuedScrob
         const std::time_t nowSchedule = std::time(nullptr);
 
         u = makeFailureRetryUpdate(q, res, nowSchedule, client);
+        if (failedInRow > 3)
+            u.newRetryCount = q.retryCount;
         if (res == ScrobbleResult::RATE_LIMITED)
         {
             out.updates.push_back(u);
@@ -610,8 +616,11 @@ ScrobbleQueue::dispatchAndBuildRetryUpdates(const std::vector<QueuedScrobble>& s
     {
         FS_INFO(client.name() << " queue: batch scrobble returned OTHER_ERROR, falling back to singles for count="
                               << (unsigned)batch.size());
-        return dispatchSinglesAndBuildRetryUpdates(snapshot, maxToAttempt, isShuttingDown, client, onInvalidSession,
-                                                   scrobblesToday, dailyBudget, abort);
+        auto leastTriedFirst = snapshot;
+        std::stable_sort(leastTriedFirst.begin(), leastTriedFirst.end(),
+                         [](const auto& a, const auto& b) { return a.retryCount < b.retryCount; });
+        return dispatchSinglesAndBuildRetryUpdates(leastTriedFirst, maxToAttempt, isShuttingDown, client,
+                                                   onInvalidSession, scrobblesToday, dailyBudget, abort);
     }
 
     const std::time_t nowSchedule = std::time(nullptr);
@@ -673,21 +682,22 @@ void ScrobbleQueue::refreshPendingScrobbleMetadata(std::uint64_t id, const Track
         if (it->id != id)
             continue;
 
+        if (track.artist.empty())
+        {
+            FS_DEBUG(client.name() << " queue: scrobble withdrawn");
+            cache_.erase(std::next(it).base());
+            saveCacheLocked();
+            return;
+        }
+
         FS_DEBUG(client.name() << " queue: refresh metadata");
 
-        // Only overwrite with non-empty values
-        if (!track.artist.empty())
-            it->artist = track.artist;
-        if (!track.title.empty())
-            it->title = track.title;
-        if (!track.album.empty())
-            it->album = track.album;
-        if (!track.albumArtist.empty())
-            it->albumArtist = track.albumArtist;
-        if (!track.mbid.empty())
-            it->mbid = track.mbid;
-        if (!track.extraMbids.empty())
-            it->extraMbids = track.extraMbids;
+        it->artist = track.artist;
+        it->title = track.title;
+        it->album = track.album;
+        it->albumArtist = track.albumArtist;
+        it->mbid = track.mbid;
+        it->extraMbids = track.extraMbids;
         if (track.durationSeconds > 0.0)
             it->durationSeconds = track.durationSeconds;
 

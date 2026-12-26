@@ -8,6 +8,7 @@
 #include "util.h"
 #include "debug.h"
 
+#include <algorithm>
 #include <string>
 #include <cctype>
 #include <cstdlib>
@@ -262,14 +263,13 @@ bool looksLikeStationTitle(const std::string& title)
         return true;
 
     // Long sentences, slogans, blurbs, station branding, bs.
-    if (title.size() > 80)
+    if (std::count_if(title.begin(), title.end(), [](char c) { return (c & 0xC0) != 0x80; }) > 80)
         return true;
 
     int content = 0;
     int spaces = 0;
     int cjkLetters = 0;
 
-    bool hasBracket = false;
     bool hasUrl = false;
 
     std::string norm;
@@ -300,9 +300,6 @@ bool looksLikeStationTitle(const std::string& title)
         if (isCjkLetter(c))
             ++cjkLetters;
 
-        if (c == '[' || c == ']')
-            hasBracket = true;
-
         p += used;
         remaining -= used;
     }
@@ -313,7 +310,7 @@ bool looksLikeStationTitle(const std::string& title)
     if (content < 3 && cjkLetters == 0)
         return true;
 
-    if (hasBracket)
+    if (title.front() == '[')
         return true;
 
     if (spaces > (int)title.size() / 3)
@@ -454,7 +451,7 @@ std::string urlEncode(const std::string& value)
 void openBrowserUrl(const std::string& url)
 {
 #if defined(__APPLE__)
-    if (url.find('"') != std::string::npos)
+    if (url.find_first_of("\"$`\\") != std::string::npos)
         return;
     std::string cmd = "open \"" + url + "\"";
     std::system(cmd.c_str());

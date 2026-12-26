@@ -259,8 +259,6 @@ void PlaybackTracker::refreshCurrentFileMetadata(bool allowDispatch)
     const bool changed = refreshed.artist != current.artist || refreshed.title != current.title ||
                          refreshed.album != current.album || refreshed.albumArtist != current.albumArtist ||
                          refreshed.mbid != current.mbid || refreshed.extraMbids != current.extraMbids;
-    if (!changed)
-        return;
 
     current.artist = refreshed.artist;
     current.title = refreshed.title;
@@ -277,11 +275,13 @@ void PlaybackTracker::refreshCurrentFileMetadata(bool allowDispatch)
         return;
 
     nowPlayingEligible =
-        !foo_scrobbler::exclusion_filters::isExcludedByTextOrRegexFilters(current.artist, current.title,
-                                                                          current.album) &&
-        !foo_scrobbler::exclusion_filters::isExcludedByTitleFormattingFilter(currentHandle, current, &info);
+        (!foo_scrobbler::settings::onlyScrobbleFromMediaLibrary() || isTrackInMediaLibrary(currentHandle)) &&
+        !currentTrackIsExcluded(&info);
     if (!nowPlayingEligible)
         return;
+
+    if (local.state == LocalScrobbleState::BlockedByExclusionFilters)
+        local.state = LocalScrobbleState::Tracking;
 
     if (!allowDispatch || scrobblingIsPaused() || !currentFooScrobblerTagAllows)
         return;
@@ -289,7 +289,7 @@ void PlaybackTracker::refreshCurrentFileMetadata(bool allowDispatch)
     if (local.state == LocalScrobbleState::Submitted)
         scrobblingRefreshPending(local.queuedId, current);
 
-    reconcileNowPlaying(NowPlayingSync::Resend);
+    reconcileNowPlaying(changed ? NowPlayingSync::Resend : NowPlayingSync::IfNeeded);
 }
 
 void PlaybackTracker::updateFromTrack(const metadb_handle_ptr& track)
@@ -781,10 +781,16 @@ void PlaybackTracker::on_playback_dynamic_info_track(const file_info& info)
 void PlaybackTracker::on_playback_starting(play_control::t_track_command, bool)
 {
 }
-void PlaybackTracker::on_playback_edited(metadb_handle_ptr)
+void PlaybackTracker::on_playback_edited(metadb_handle_ptr track)
 {
+    currentHandle = track;
     refreshFooScrobblerTagAllows();
     refreshCurrentFileMetadata(true);
+    if (local.state == LocalScrobbleState::Submitted && (!nowPlayingEligible || !currentFooScrobblerTagAllows))
+    {
+        scrobblingRefreshPending(local.queuedId, TrackInfo{});
+        local.state = LocalScrobbleState::DeferredUntilBoundary;
+    }
     reconcileNowPlaying(NowPlayingSync::IfNeeded);
 }
 void PlaybackTracker::on_volume_change(float)
