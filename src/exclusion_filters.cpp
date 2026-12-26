@@ -11,6 +11,7 @@
 
 #include <pfc/SmartStrStr.h>
 
+#include <algorithm>
 #include <atomic>
 #include <cctype>
 #include <cstring>
@@ -106,6 +107,13 @@ class TextOrRegexFilter
         return false;
     }
 
+    static bool isRangeClass(const std::string& s)
+    {
+        const auto dash = std::find_if(s.begin() + 2, s.end(), [](unsigned char c) { return (c & 0xC0) != 0x80; });
+        const auto isLetter = [](unsigned char c, int) { return (c | 0x20) >= 'a' && (c | 0x20) <= 'z'; };
+        return dash != s.end() && *dash == '-' && std::search_n(s.begin(), s.end(), 3, 0, isLetter) == s.end();
+    }
+
     static std::string trimCopy(const std::string& in)
     {
         std::size_t b = 0;
@@ -160,9 +168,8 @@ class TextOrRegexFilter
                 continue;
 
             substrLower_.push_back(searchKey(entry));
-            const bool bracketed =
-                (entry.front() == '(' && entry.back() == ')') ||
-                (entry.front() == '[' && entry.back() == ']' && entry.find('-') == std::string::npos);
+            const bool bracketed = (entry.front() == '(' && entry.back() == ')') ||
+                                   (entry.front() == '[' && entry.back() == ']' && !isRangeClass(entry));
             if (!hasRegexMeta(bracketed ? entry.substr(1, entry.size() - 2) : entry))
                 continue;
 

@@ -64,7 +64,7 @@ bool request(const char* path, const std::string& token, const std::string* json
         value->asInt(code);
 
     if ((valid && code < 500) || retryDelay < 1 || retryDelay > 10)
-        return valid;
+        return valid || json;
 
     FS_INFO("ListenBrainz retry in " << retryDelay << " s (" << error.c_str() << ")");
     outReply = Value();
@@ -213,7 +213,7 @@ bool ListenBrainzClient::isSuspended() const
 }
 
 ScrobbleResult ListenBrainzClient::submit(const char* path, const std::string& json, abort_callback& abort,
-                                          int quietCode)
+                                          int quietCode, bool batch)
 {
     const std::string token = listenbrainzToken();
     if (token.empty())
@@ -240,7 +240,7 @@ ScrobbleResult ListenBrainzClient::submit(const char* path, const std::string& j
     if (code == 429)
         return ScrobbleResult::RATE_LIMITED;
 
-    return code >= 400 && code < 500 ? ScrobbleResult::OTHER_ERROR : ScrobbleResult::TEMPORARY_ERROR;
+    return batch || (code >= 400 && code < 500) ? ScrobbleResult::OTHER_ERROR : ScrobbleResult::TEMPORARY_ERROR;
 }
 
 ScrobbleResult ListenBrainzClient::updateNowPlaying(const TrackInfo& track, abort_callback& abort)
@@ -286,7 +286,8 @@ ScrobbleResult ListenBrainzClient::scrobbleBatch(const std::vector<ScrobbleReque
                                                  : now - static_cast<std::time_t>(request.playbackSeconds));
 
     const ScrobbleResult result =
-        submit("submit-listens", payloadJson(requests.size() == 1 ? "single" : "import", listens), abort);
+        submit("submit-listens", payloadJson(requests.size() == 1 ? "single" : "import", listens), abort, 0,
+               requests.size() > 1);
 
     if (result == ScrobbleResult::SUCCESS && requests.size() == 1)
         FS_INFO("ListenBrainz scrobble OK: " << requests.front().track.artist.c_str() << " - "

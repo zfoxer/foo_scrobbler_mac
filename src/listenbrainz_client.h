@@ -44,7 +44,8 @@ class ListenBrainzClient final : public IScrobbleApi
     std::string sessionError() const override;
 
   private:
-    ScrobbleResult submit(const char* path, const std::string& json, abort_callback& abort, int quietCode = 0);
+    ScrobbleResult submit(const char* path, const std::string& json, abort_callback& abort, int quietCode = 0,
+                          bool batch = false);
 
     mutable std::mutex errorMutex;
     std::string authError;
