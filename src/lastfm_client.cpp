@@ -20,6 +20,11 @@ bool LastfmClient::isAuthenticated() const
     return lastfmIsAuthenticated();
 }
 
+bool LastfmClient::hasAccount() const
+{
+    return lastfmIsAuthenticated() || !lastfmGetAuthState().username.empty();
+}
+
 ScrobbleResult LastfmClient::updateNowPlaying(const TrackInfo& track, abort_callback& abort)
 {
     return api.updateNowPlaying(track, abort);

@@ -565,7 +565,7 @@ ScrobbleResult LastfmWebApi::scrobbleBatch(const std::vector<ScrobbleRequest>& r
                                                                   httpError, abort);
 
     ApiOutcome outcome = classifyResponse(httpOk, httpError, body, true);
-    if (outcome.apiError == 8 && requests.size() > 1)
+    if ((outcome.apiError == 8 || (httpOk && !outcome.hasJson)) && requests.size() > 1)
         outcome.result = ScrobbleResult::OTHER_ERROR;
 
     if (outcome.result == ScrobbleResult::SUCCESS && outPerTrack && outcome.ignoredCount > 0 &&

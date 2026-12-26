@@ -34,9 +34,10 @@ static bool trackIsNetworkStream(const metadb_handle_ptr& track)
         return false;
 
     file_info_impl info;
-    if (track->get_info(info) && info.get_length() > 0.0 &&
-        !foo_scrobbler::util::cleanTagValue(info.meta_get("ARTIST", 0)).empty())
-        return false;
+    if (track->get_info(info) && info.get_length() > 0.0)
+        for (const char* field : {"ARTIST", "ALBUM ARTIST", "COMPOSER", "PERFORMER"})
+            if (!foo_scrobbler::util::cleanTagValue(info.meta_get(field, 0)).empty())
+                return false;
 
     return foo_scrobbler::util::isNetworkStreamPath(track->get_path());
 }
@@ -283,11 +284,11 @@ void PlaybackTracker::refreshCurrentFileMetadata(bool allowDispatch)
     if (local.state == LocalScrobbleState::BlockedByExclusionFilters)
         local.state = LocalScrobbleState::Tracking;
 
-    if (!allowDispatch || scrobblingIsPaused() || !currentFooScrobblerTagAllows)
-        return;
-
     if (local.state == LocalScrobbleState::Submitted)
         scrobblingRefreshPending(local.queuedId, current);
+
+    if (!allowDispatch || scrobblingIsPaused() || !currentFooScrobblerTagAllows)
+        return;
 
     reconcileNowPlaying(changed ? NowPlayingSync::Resend : NowPlayingSync::IfNeeded);
 }
@@ -450,10 +451,13 @@ void PlaybackTracker::submitLocalScrobbleIfNeeded(bool allowFilterRecovery)
     if (channel != PlaybackChannel::LocalFile)
         return;
 
+    if (!allowFilterRecovery && local.state == LocalScrobbleState::Submitted && currentTrackIsExcluded())
+        scrobblingRefreshPending(local.queuedId, TrackInfo{});
+
     if (!isPlaying || local.state == LocalScrobbleState::Submitted || current.durationSeconds <= 0.0)
         return;
 
-    if (local.state == LocalScrobbleState::BlockedByExclusionFilters)
+    if (allowFilterRecovery && local.state == LocalScrobbleState::BlockedByExclusionFilters)
         return;
 
     if (!rules.shouldScrobble())

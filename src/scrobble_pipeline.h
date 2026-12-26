@@ -39,7 +39,7 @@ class ScrobblePipeline
     void onAuthenticationRecovered();
     bool hasAccount() const
     {
-        return client.isAuthenticated() || invalidSessionHandled.load();
+        return client.hasAccount();
     }
     std::size_t pendingCount() const
     {

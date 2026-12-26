@@ -87,6 +87,7 @@ void LastfmAuthenticator::clearAuthentication()
 {
     scrobbler.resetInvalidSessionHandling();
     logout();
+    lastfmSetAuthState({});
     status.store(FlowStatus::Cleared);
 }
 

@@ -81,7 +81,7 @@ ListenBrainzFlow listenbrainzFlow()
 
 ScrobblePipeline* listenbrainzScrobbler()
 {
-    if (!pipeline && listenbrainzIsAuthenticated() && !core_api::is_shutting_down())
+    if (!pipeline && client.hasAccount() && !core_api::is_shutting_down())
         pipeline = std::make_unique<ScrobblePipeline>(
             client, ScrobbleQueue::Store{cfgListenBrainzPendingScrobbles, cfgListenBrainzDailyBudget,
                                          cfgListenBrainzScrobblesToday, cfgListenBrainzDayStamp});
@@ -149,7 +149,8 @@ void listenbrainzClearAuthentication(ListenBrainzFlow next)
 
     const pfc::string8 user = cfgListenBrainzUsername.get();
     cfgListenBrainzToken.set("");
-    cfgListenBrainzUsername.set("");
+    if (next == ListenBrainzFlow::Cleared)
+        cfgListenBrainzUsername.set("");
     flow.store(next);
 
     FS_INFO("ListenBrainz now authenticated=" << (listenbrainzIsAuthenticated() ? 1 : 0) << ", user='" << user << "'");

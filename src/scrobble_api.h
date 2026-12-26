@@ -35,6 +35,7 @@ class IScrobbleApi
 
     virtual const char* name() const = 0;
     virtual bool isAuthenticated() const = 0;
+    virtual bool hasAccount() const = 0;
     virtual bool isSuspended() const = 0;
     virtual ScrobbleResult updateNowPlaying(const TrackInfo& track, abort_callback& abort) = 0;
     virtual ScrobbleResult removeNowPlaying(abort_callback& abort) = 0;

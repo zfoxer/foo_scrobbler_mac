@@ -29,8 +29,9 @@ bool scrobblingAnyAccount()
 
 bool scrobblingIsPaused()
 {
-    return scrobblingAnyAuthenticated() && (!lastfmIsAuthenticated() || scrobblingIsPaused(ScrobbleService::Lastfm)) &&
-           (!listenbrainzIsAuthenticated() || scrobblingIsPaused(ScrobbleService::ListenBrainz));
+    ScrobblePipeline* listenbrainz = listenbrainzScrobbler();
+    return scrobblingAnyAccount() && (!lastfmScrobbler().hasAccount() || scrobblingIsPaused(ScrobbleService::Lastfm)) &&
+           (!listenbrainz || !listenbrainz->hasAccount() || scrobblingIsPaused(ScrobbleService::ListenBrainz));
 }
 
 void scrobblingOnNowPlaying(const TrackInfo& track)

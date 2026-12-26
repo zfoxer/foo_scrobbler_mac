@@ -32,6 +32,7 @@ class ListenBrainzClient final : public IScrobbleApi
     }
 
     bool isAuthenticated() const override;
+    bool hasAccount() const override;
     bool isSuspended() const override;
     ScrobbleResult updateNowPlaying(const TrackInfo& track, abort_callback& abort) override;
     ScrobbleResult removeNowPlaying(abort_callback& abort) override;

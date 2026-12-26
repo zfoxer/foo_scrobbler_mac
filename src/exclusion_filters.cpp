@@ -160,7 +160,10 @@ class TextOrRegexFilter
                 continue;
 
             substrLower_.push_back(searchKey(entry));
-            if (!hasRegexMeta(entry))
+            const bool bracketed =
+                (entry.front() == '(' && entry.back() == ')') ||
+                (entry.front() == '[' && entry.back() == ']' && entry.find('-') == std::string::npos);
+            if (!hasRegexMeta(bracketed ? entry.substr(1, entry.size() - 2) : entry))
                 continue;
 
             try

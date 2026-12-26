@@ -28,6 +28,7 @@ class LastfmClient final : public ILastfmAuthApi, public IScrobbleApi
 
     // Auth state (from cfg)
     bool isAuthenticated() const override;
+    bool hasAccount() const override;
     bool isSuspended() const override;
 
     // Web API (thin wrappers)

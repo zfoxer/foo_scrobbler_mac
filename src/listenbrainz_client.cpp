@@ -202,6 +202,11 @@ bool ListenBrainzClient::isAuthenticated() const
     return listenbrainzIsAuthenticated();
 }
 
+bool ListenBrainzClient::hasAccount() const
+{
+    return listenbrainzIsAuthenticated() || !listenbrainzUsername().empty();
+}
+
 bool ListenBrainzClient::isSuspended() const
 {
     return scrobblingIsPaused(ScrobbleService::ListenBrainz);
