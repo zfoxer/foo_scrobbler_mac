@@ -80,6 +80,14 @@ Read the UFID tag in MP3 files when needed.
 Pause scrobbling separately for each service via the Playback menu.
 Fix a rare endless loop on HTTP replies without length.
 Move the Title Formatting exclusion text field to its own section.
+Scrobble tagged HTTP files like local files.
+Accept radio titles with square brackets and longer non-Latin titles.
+Fix tag edits and exclusion changes to apply until the end of the track.
+Keep caching scrobbles after a session expires until user re-authenticates.
+Match exclusion entries as plain text too, for names like A$AP Rocky.
+Fix a queue stall when Last.fm keeps returning error 8 for one track.
+Retry scrobbles when Last.fm sends an invalid reply (outside the error code range).
+Check the Last.fm sign-in URL more strictly before opening it.
 
 2.5.0    2026-12-06
 Add Last.fm stats support via the Playback menu -> Scrobbling -> Last.fm Statistics.
