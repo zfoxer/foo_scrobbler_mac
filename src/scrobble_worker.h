@@ -39,7 +39,6 @@ class ScrobbleWorker
     struct Config
     {
         std::size_t maxPendingCommands;
-        bool coalesceNowPlaying;
         std::chrono::milliseconds nowPlayingMinInterval;
         std::chrono::milliseconds drainMinInterval;
         std::chrono::milliseconds drainBudget;
@@ -47,8 +46,8 @@ class ScrobbleWorker
         std::function<bool()> drainEnabled;
 
         Config() noexcept
-            : maxPendingCommands(2048), coalesceNowPlaying(true), nowPlayingMinInterval(1500), drainMinInterval(250),
-              drainBudget(1200), drainStepSleep(10)
+            : maxPendingCommands(2048), nowPlayingMinInterval(1500), drainMinInterval(250), drainBudget(1200),
+              drainStepSleep(10)
         {
         }
     };

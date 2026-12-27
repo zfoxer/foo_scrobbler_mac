@@ -19,8 +19,5 @@ bool lastfmBeginAuth(std::string& outAuthUrl);
 // Fills authState with username + session key on success; caller persists it.
 LastfmSessionResult lastfmCompleteAuthFromCallbackUrl(const std::string& callbackUrl, LastfmAuthState& authState);
 
-// Clears stored credentials.
-void lastfmLogout();
-
 // Returns true if already requested a token and wait to complete auth.
 bool lastfmHasPendingToken();

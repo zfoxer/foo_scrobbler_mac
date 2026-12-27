@@ -189,7 +189,7 @@ std::string ScrobbleQueue::serializeScrobble(const QueuedScrobble& q)
     out += '\t';
     out += std::to_string((long long)q.startTimestamp);
     out += '\t';
-    out += q.refreshOnSubmit ? "1" : "0";
+    out += "1";
     out += '\t';
     out += std::to_string(q.retryCount);
     out += '\t';
@@ -280,7 +280,6 @@ void ScrobbleQueue::ensureCacheLoadedLocked() const
         q.durationSeconds = std::atof(parts[4].c_str());
         q.playbackSeconds = std::atof(parts[5].c_str());
         q.startTimestamp = static_cast<std::time_t>(std::atoll(parts[6].c_str()));
-        q.refreshOnSubmit = (parts[7] == "1");
         q.retryCount = std::atoi(parts[8].c_str());
         q.nextRetryTimestamp = static_cast<std::time_t>(std::atoll(parts[9].c_str()));
         q.id = static_cast<std::uint64_t>(std::strtoull(parts[10].c_str(), nullptr, 10));
@@ -706,7 +705,7 @@ void ScrobbleQueue::refreshPendingScrobbleMetadata(std::uint64_t id, const Track
     }
 }
 
-std::uint64_t ScrobbleQueue::queueScrobbleForRetry(const TrackInfo& track, double playbackSeconds, bool refreshOnSubmit,
+std::uint64_t ScrobbleQueue::queueScrobbleForRetry(const TrackInfo& track, double playbackSeconds,
                                                    std::time_t startTimestamp, std::uint64_t id)
 {
     if (track.artist.empty() || track.title.empty())
@@ -722,7 +721,6 @@ std::uint64_t ScrobbleQueue::queueScrobbleForRetry(const TrackInfo& track, doubl
     q.durationSeconds = track.durationSeconds;
     q.playbackSeconds = playbackSeconds;
     q.startTimestamp = startTimestamp;
-    q.refreshOnSubmit = refreshOnSubmit;
     q.id = id ? id : nextQueueId();
     q.otherErrorCount = 0;
 

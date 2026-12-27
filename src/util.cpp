@@ -201,7 +201,8 @@ bool isNetworkStreamPath(const char* path)
 
 std::string mp3RecordingMbid(const char* path)
 {
-    if (isNetworkStreamPath(path) || pfc::stricmp_ascii(pfc::string_extension(path), "mp3") != 0)
+    if ((std::strstr(path, "://") && std::strncmp(path, "file", 4) != 0) ||
+        pfc::stricmp_ascii(pfc::string_extension(path), "mp3") != 0)
         return {};
 
     auto size = [](const unsigned char* b, unsigned bits)
@@ -237,7 +238,7 @@ std::string mp3RecordingMbid(const char* path)
                 if (std::memcmp(data, "http://musicbrainz.org", 23) == 0)
                     return std::string(data + 23, 36);
             }
-            pos += 10 + len;
+            pos += 10ull + len;
         }
     }
     catch (const std::exception&)
@@ -507,11 +508,6 @@ bool httpRequestToString(const char* method, const char* url, pfc::string8& outB
 bool httpGetToString(const char* url, pfc::string8& outBody, std::string& outError, abort_callback& abort)
 {
     return httpRequestToString("GET", url, outBody, outError, abort);
-}
-
-bool httpPostToString(const char* url, pfc::string8& outBody, std::string& outError, abort_callback& abort)
-{
-    return httpRequestToString("POST", url, outBody, outError, abort);
 }
 
 bool httpPostFormToString(const char* url, const std::string& formBody, pfc::string8& outBody, std::string& outError,

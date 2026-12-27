@@ -42,8 +42,8 @@ class ScrobbleQueue
     void refreshPendingScrobbleMetadata(std::uint64_t id, const TrackInfo& track);
 
     // Queue a scrobble for retry
-    std::uint64_t queueScrobbleForRetry(const TrackInfo& track, double playbackSeconds, bool refreshOnSubmit,
-                                        std::time_t startTimestamp, std::uint64_t id = 0);
+    std::uint64_t queueScrobbleForRetry(const TrackInfo& track, double playbackSeconds, std::time_t startTimestamp,
+                                        std::uint64_t id = 0);
 
     // Retry logic
     void retryQueuedScrobbles(abort_callback& abort);
@@ -70,7 +70,6 @@ class ScrobbleQueue
         double durationSeconds = 0.0;
         double playbackSeconds = 0.0;
         std::time_t startTimestamp = 0;
-        bool refreshOnSubmit = false;
         int retryCount = 0;
         int otherErrorCount = 0;
         std::time_t nextRetryTimestamp = 0;

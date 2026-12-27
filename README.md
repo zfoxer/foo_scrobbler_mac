@@ -72,7 +72,7 @@ If you prefer to compile the plugin yourself, see the [Compilation Guide](https:
 <summary><strong>Expand</strong></summary>
 
 <pre>
-2.5.3    2026-12-29
+2.5.3    2026-12-28
 Extend the Last.fm stats with more metrics.
 Add ListenBrainz stats support via the Playback menu -> Scrobbling -> ListenBrainz Statistics.
 Submit the remaining MusicBrainz IDs to ListenBrainz.

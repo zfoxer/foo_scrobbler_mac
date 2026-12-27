@@ -271,23 +271,9 @@ class TitleFormattingFilter
             FS_INFO("Exclude Title Formatting: invalid expression ignored.");
     }
 
-    void logMatchLimited(const char* value)
-    {
-        int r = remaining_.load(std::memory_order_relaxed);
-        while (r > 0)
-        {
-            if (remaining_.compare_exchange_weak(r, r - 1, std::memory_order_relaxed))
-            {
-                FS_DEBUG("Excluded by Title Formatting filter: " << (value ? value : ""));
-                return;
-            }
-        }
-    }
-
     std::mutex m_;
     std::string raw_;
     service_ptr_t<titleformat_object> script_;
-    std::atomic<int> remaining_{10};
 };
 
 static TitleFormattingFilter g_excludeTitleFormatting;

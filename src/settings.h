@@ -39,7 +39,6 @@ bool onlyScrobbleFromMediaLibrary();
 void setOnlyScrobbleFromMediaLibrary(bool enabled);
 
 int configuredDynamicSourcesMode();
-int effectiveDynamicSourcesMode();
 void setDynamicSourcesMode(int value);
 
 #define DECLARE_STRING_SETTING(getter, setter)                                                                         \

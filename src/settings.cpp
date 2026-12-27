@@ -179,13 +179,6 @@ int configuredDynamicSourcesMode()
     return booleanRadioChoice(kDynamicOptions, std::size(kDynamicOptions), DynamicSourcesNowPlayingAndScrobbling);
 }
 
-int effectiveDynamicSourcesMode()
-{
-    if (onlyScrobbleFromMediaLibrary())
-        return DynamicSourcesNone;
-    return configuredDynamicSourcesMode();
-}
-
 void setDynamicSourcesMode(int value)
 {
     setBooleanRadioChoice(kDynamicOptions, std::size(kDynamicOptions), value);

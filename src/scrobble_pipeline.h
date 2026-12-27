@@ -31,7 +31,7 @@ class ScrobblePipeline
     void refreshPendingMetadata(std::uint64_t id, const TrackInfo& track);
 
     std::uint64_t queueScrobble(const TrackInfo& track, double playbackSeconds, std::time_t startWallclock,
-                                bool refreshOnSubmit, std::uint64_t id = 0);
+                                std::uint64_t id = 0);
 
     void retryAsync();
     void clearQueue();

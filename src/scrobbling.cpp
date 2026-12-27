@@ -59,11 +59,11 @@ std::uint64_t scrobblingQueue(const TrackInfo& track, double playbackSeconds, st
                               bool lastfmDue, bool listenbrainzDue, std::uint64_t id)
 {
     const std::uint64_t lastfmId =
-        lastfmDue ? lastfmScrobbler().queueScrobble(track, playbackSeconds, startWallclock, true, id) : 0;
+        lastfmDue ? lastfmScrobbler().queueScrobble(track, playbackSeconds, startWallclock, id) : 0;
     id = id ? id : lastfmId;
     ScrobblePipeline* listenbrainz = listenbrainzDue ? listenbrainzScrobbler() : nullptr;
     const std::uint64_t listenbrainzId =
-        listenbrainz ? listenbrainz->queueScrobble(track, playbackSeconds, startWallclock, true, id) : 0;
+        listenbrainz ? listenbrainz->queueScrobble(track, playbackSeconds, startWallclock, id) : 0;
     return id ? id : listenbrainzId;
 }
 

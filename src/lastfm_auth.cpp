@@ -172,13 +172,3 @@ LastfmSessionResult lastfmCompleteAuthFromCallbackUrl(const std::string& callbac
     lastfmPendingToken.clear();
     return LastfmSessionResult::SUCCESS;
 }
-
-void lastfmLogout()
-{
-    FS_INFO("Last.fm clearing stored session.");
-    LastfmAuthState state;
-    state.isAuthenticated = false;
-    state.username.clear();
-    state.sessionKey.clear();
-    lastfmSetAuthState(state);
-}
