@@ -191,9 +191,20 @@ void PlaybackTracker::updateListeningClock(ListenClock& clock, double time, bool
 
     const double delta = time - clock.lastReportedTime;
     if (delta > 0.0 && delta <= ScrobbleRulesConfig::DELTA)
+    {
         clock.effectiveSeconds += delta;
+        clock.lastfmSeconds += scrobblingIsPaused(ScrobbleService::Lastfm) ? 0.0 : delta;
+        clock.listenbrainzSeconds += scrobblingIsPaused(ScrobbleService::ListenBrainz) ? 0.0 : delta;
+    }
 
     clock.lastReportedTime = time;
+}
+
+std::uint64_t PlaybackTracker::queueWhereDue(const ListenClock& clock, double required, std::time_t start,
+                                             std::uint64_t id)
+{
+    return scrobblingQueue(current, playbackTime, start, clock.lastfmSeconds >= required,
+                           clock.listenbrainzSeconds >= required, id);
 }
 
 bool PlaybackTracker::refreshFooScrobblerTagAllows()
@@ -452,7 +463,7 @@ void PlaybackTracker::submitLocalScrobbleIfNeeded(bool allowFilterRecovery)
         return;
 
     if (local.state == LocalScrobbleState::Submitted)
-        local.queuedId = scrobblingQueue(current, playbackTime, startWallclock, local.queuedId);
+        local.queuedId = queueWhereDue(local.clock, rules.requiredPlaybackSeconds(), startWallclock, local.queuedId);
 
     if (!allowFilterRecovery && local.state == LocalScrobbleState::Submitted && currentTrackIsExcluded())
         scrobblingRefreshPending(local.queuedId, TrackInfo{});
@@ -531,7 +542,7 @@ void PlaybackTracker::submitLocalScrobbleIfNeeded(bool allowFilterRecovery)
 
     local.state = LocalScrobbleState::Submitted;
 
-    local.queuedId = scrobblingQueue(current, playbackTime, startWallclock);
+    local.queuedId = queueWhereDue(local.clock, threshold, startWallclock, 0);
 }
 
 void PlaybackTracker::handleDynamicStreamUpdate(const file_info& info)
@@ -725,7 +736,7 @@ void PlaybackTracker::maybeCacheDynamicScrobble(bool allowFilterRecovery)
 
     dynamic.segmentState = DynamicSegmentState::Tracking;
 
-    const std::uint64_t id = scrobblingQueue(current, playbackTime, dynamic.segmentStartWallclock, dynamic.queuedId);
+    const std::uint64_t id = queueWhereDue(dynamic.clock, 30.0, dynamic.segmentStartWallclock, dynamic.queuedId);
     if (id != dynamic.queuedId)
         FS_DEBUG("Stream scrobble cached: " << current.artist.c_str() << " - " << current.title.c_str());
     dynamic.queuedId = id;

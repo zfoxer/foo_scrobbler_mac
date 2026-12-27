@@ -86,6 +86,8 @@ class PlaybackTracker : public play_callback_static
     struct ListenClock
     {
         double effectiveSeconds = 0.0;
+        double lastfmSeconds = 0.0;
+        double listenbrainzSeconds = 0.0;
         double lastReportedTime = 0.0;
         bool haveLastReportedTime = false;
     };
@@ -112,6 +114,7 @@ class PlaybackTracker : public play_callback_static
     };
 
     void updateListeningClock(ListenClock& clock, double time, bool blocked);
+    std::uint64_t queueWhereDue(const ListenClock& clock, double required, std::time_t start, std::uint64_t id);
     bool nowPlayingAllowed();
     void reconcileNowPlaying(NowPlayingSync sync);
 
